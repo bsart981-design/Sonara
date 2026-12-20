@@ -6,6 +6,14 @@ import '../screens/player_screen.dart';
 import '../services/player_service.dart';
 import 'cover_art.dart';
 
+void _openPlayer(BuildContext context) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => const PlayerScreen(),
+    ),
+  );
+}
+
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -37,7 +45,7 @@ class MiniPlayer extends StatelessWidget {
                   },
                 ),
                 ListTile(
-                  onTap: () => openPlayer(context),
+                  onTap: () => _openPlayer(context),
                   leading: CoverArt(id: song.id, size: 46),
                   title: Text(song.title,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
