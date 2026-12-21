@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_strings.dart';
 import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
+import '../screens/player_screen.dart';
 import 'album_art.dart';
 
 class MiniPlayer extends StatelessWidget {
@@ -33,66 +34,70 @@ class MiniPlayer extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 4, 6),
-            child: Row(
-              children: [
-                AlbumArt(
-                  id: song.albumId,
-                  type: ArtworkType.ALBUM,
-                  size: 44,
-                  circle: true,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurface.withValues(alpha: 0.65),
-                        ),
-                      ),
-                    ],
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => openPlayer(context),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 4, 6),
+              child: Row(
+                children: [
+                  AlbumArt(
+                    id: song.albumId,
+                    type: ArtworkType.ALBUM,
+                    size: 44,
+                    circle: true,
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.skip_previous),
-                  onPressed: player.previous,
-                ),
-                player.loading
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          song.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                      )
-                    : IconButton(
-                        iconSize: 32,
-                        icon: Icon(player.playing
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_filled),
-                        color: scheme.primary,
-                        onPressed: player.togglePlay,
-                      ),
-                IconButton(
-                  icon: const Icon(Icons.skip_next),
-                  onPressed: player.next,
-                ),
-              ],
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurface.withValues(alpha: 0.65),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.skip_previous),
+                    onPressed: player.previous,
+                  ),
+                  player.loading
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          ),
+                        )
+                      : IconButton(
+                          iconSize: 32,
+                          icon: Icon(player.playing
+                              ? Icons.pause_circle_filled
+                              : Icons.play_circle_filled),
+                          color: scheme.primary,
+                          onPressed: player.togglePlay,
+                        ),
+                  IconButton(
+                    icon: const Icon(Icons.skip_next),
+                    onPressed: player.next,
+                  ),
+                ],
+              ),
             ),
           ),
           StreamBuilder<Duration>(
