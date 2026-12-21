@@ -56,9 +56,9 @@ class HomeScreen extends StatelessWidget {
             child: LibraryGate(
               builder: (context, lib) {
                 final albums = lib.albums;
-                final recent = lib.recentSongs.take(5).toList();
-                final favs = lib.favoriteSongs;
-                final all = lib.sortedSongs.take(10).toList();
+                final recentAll = lib.recentSongs;
+                final favsAll = lib.favoriteSongs;
+                final allSorted = lib.sortedSongs;
                 return RefreshIndicator(
                   onRefresh: lib.refresh,
                   child: ListView(
@@ -76,28 +76,31 @@ class HomeScreen extends StatelessWidget {
                         seeAllLabel: AppStrings.tr('see_all', lang),
                         onSeeAll: () => _push(context, const RecentScreen()),
                       ),
-                      for (final song in recent) SongTile(song: song),
+                      for (final song in recentAll.take(5))
+                        SongTile(song: song, queue: recentAll),
                       _SectionHeader(
                         title: AppStrings.tr('favorites', lang),
                         seeAllLabel: AppStrings.tr('see_all', lang),
-                        onSeeAll: favs.isEmpty
+                        onSeeAll: favsAll.isEmpty
                             ? null
                             : () => _push(context, const FavoritesScreen()),
                       ),
-                      if (favs.isEmpty)
+                      if (favsAll.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 20, vertical: 8),
                           child: Text(AppStrings.tr('no_favorites', lang)),
                         )
                       else
-                        for (final song in favs.take(5)) SongTile(song: song),
+                        for (final song in favsAll.take(5))
+                          SongTile(song: song, queue: favsAll),
                       _SectionHeader(
                         title: AppStrings.tr('all_songs', lang),
                         seeAllLabel: AppStrings.tr('see_all', lang),
                         onSeeAll: onSeeAllSongs,
                       ),
-                      for (final song in all) SongTile(song: song),
+                      for (final song in allSorted.take(10))
+                        SongTile(song: song, queue: allSorted),
                     ],
                   ),
                 );
