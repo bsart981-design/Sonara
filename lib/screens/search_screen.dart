@@ -38,7 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
     } else {
       body = ListView.builder(
         itemCount: results.length,
-        itemBuilder: (_, i) => SongTile(song: results[i]),
+        itemBuilder: (_, i) => SongTile(song: results[i], queue: results),
       );
     }
 
