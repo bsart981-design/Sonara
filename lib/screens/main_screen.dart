@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/permission_service.dart';
 import '../widgets/custom_navigation.dart';
 import '../widgets/mini_player.dart';
 import 'albums_screen.dart';
@@ -21,18 +22,22 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _index = 0;
-  bool _restoreTried = false;
+  bool _bootstrapped = false;
 
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
     final lib = context.watch<LibraryProvider>();
 
-    if (!_restoreTried && lib.status == LibraryStatus.ready) {
-      _restoreTried = true;
+    if (!_bootstrapped && lib.status == LibraryStatus.ready) {
+      _bootstrapped = true;
       final songs = lib.songs;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<PlayerProvider>().restore(songs);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        // Needed on Android 13+ for the media notification / lock screen card.
+        await PermissionService.ensureNotification();
+        if (!mounted) return;
+        await context.read<PlayerProvider>().restore(songs);
       });
     }
 
