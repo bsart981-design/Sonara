@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -62,7 +61,8 @@ class LibraryScreen extends StatelessWidget {
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     itemCount: songs.length,
-                    itemBuilder: (_, i) => SongTile(song: songs[i]),
+                    itemBuilder: (_, i) =>
+                        SongTile(song: songs[i], queue: songs),
                   ),
                 );
               },
