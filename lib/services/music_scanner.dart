@@ -37,7 +37,8 @@ class MusicScanner {
 
   Future<bool> hasPermission() => _query.permissionsStatus();
 
-  Future<bool> requestPermission() => _query.permissionsRequest();
+  Future<bool> requestPermission() =>
+      _query.permissionsRequest(retryRequest: true);
 
   Future<LibraryData> scan() async {
     final raw = await _query.querySongs();
