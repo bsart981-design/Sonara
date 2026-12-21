@@ -50,6 +50,12 @@ class AppStrings {
       'no_recent': 'Nothing here yet.',
       'playback_soon': 'Playback arrives in phase 3',
       'unknown': 'Unknown',
+      'now_playing': 'Now playing',
+      'nothing_playing': 'Nothing is playing',
+      'volume': 'Volume',
+      'speed': 'Speed',
+      'shuffle': 'Shuffle',
+      'repeat': 'Repeat',
     },
     'ar': {
       'appearance': 'المظهر والثيمات',
@@ -94,6 +100,12 @@ class AppStrings {
       'no_recent': 'لا يوجد شيء بعد.',
       'playback_soon': 'التشغيل يضاف في المرحلة 3',
       'unknown': 'غير معروف',
+      'now_playing': 'يتم التشغيل الآن',
+      'nothing_playing': 'لا يوجد تشغيل حالياً',
+      'volume': 'مستوى الصوت',
+      'speed': 'السرعة',
+      'shuffle': 'تشغيل عشوائي',
+      'repeat': 'تكرار',
     },
   };
 
