@@ -13,17 +13,37 @@ workflows:
           ./lib/app.dart
           ./lib/core/constants/app_constants.dart
           ./lib/core/constants/app_strings.dart
+          ./lib/core/helpers/format_helpers.dart
           ./lib/core/theme/app_theme.dart
+          ./lib/core/utils/song_utils.dart
           ./lib/models/song.dart
           ./lib/models/album.dart
           ./lib/models/artist.dart
           ./lib/models/playlist.dart
           ./lib/providers/settings_provider.dart
+          ./lib/providers/library_provider.dart
           ./lib/screens/splash_screen.dart
           ./lib/screens/themes_screen.dart
+          ./lib/screens/main_screen.dart
+          ./lib/screens/home_screen.dart
+          ./lib/screens/library_screen.dart
+          ./lib/screens/albums_screen.dart
+          ./lib/screens/artists_screen.dart
+          ./lib/screens/search_screen.dart
+          ./lib/screens/song_list_screen.dart
+          ./lib/screens/favorites_screen.dart
+          ./lib/screens/recent_screen.dart
           ./lib/services/settings_service.dart
           ./lib/services/theme_service.dart
+          ./lib/services/favorites_service.dart
+          ./lib/services/music_scanner.dart
+          ./lib/widgets/album_art.dart
+          ./lib/widgets/song_tile.dart
+          ./lib/widgets/album_carousel.dart
+          ./lib/widgets/custom_navigation.dart
+          ./lib/widgets/library_gate.dart
           ./test/widget_test.dart
+          ./test/library_test.dart
           EOF
           find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' -not -path './android/*' | sort > /tmp/all.txt
           grep -vxFf /tmp/keep.txt /tmp/all.txt | while read -r f; do echo "removing $f"; rm -f "$f"; done || true
