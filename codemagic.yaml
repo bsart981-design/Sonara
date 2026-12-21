@@ -13,6 +13,7 @@ workflows:
           ./lib/app.dart
           ./lib/core/constants/app_constants.dart
           ./lib/core/constants/app_strings.dart
+          ./lib/core/constants/settings_strings.dart
           ./lib/core/helpers/format_helpers.dart
           ./lib/core/theme/app_theme.dart
           ./lib/core/utils/song_utils.dart
@@ -35,10 +36,12 @@ workflows:
           ./lib/screens/favorites_screen.dart
           ./lib/screens/recent_screen.dart
           ./lib/screens/player_screen.dart
+          ./lib/screens/settings_screen.dart
           ./lib/services/settings_service.dart
           ./lib/services/theme_service.dart
           ./lib/services/favorites_service.dart
           ./lib/services/music_scanner.dart
+          ./lib/services/permission_service.dart
           ./lib/widgets/album_art.dart
           ./lib/widgets/song_tile.dart
           ./lib/widgets/album_carousel.dart
@@ -53,6 +56,7 @@ workflows:
           ./test/library_test.dart
           ./test/queue_test.dart
           ./test/seek_bar_test.dart
+          ./test/settings_strings_test.dart
           EOF
           find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' -not -path './android/*' | sort > /tmp/all.txt
           grep -vxFf /tmp/keep.txt /tmp/all.txt | while read -r f; do echo "removing $f"; rm -f "$f"; done || true
