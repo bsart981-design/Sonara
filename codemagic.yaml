@@ -8,15 +8,27 @@ workflows:
     scripts:
       - name: Remove old project files
         script: |
-          KEEP=" lib/main.dart lib/app.dart lib/core/constants/app_constants.dart lib/core/constants/app_strings.dart lib/core/theme/app_theme.dart lib/models/song.dart lib/models/album.dart lib/models/artist.dart lib/models/playlist.dart lib/providers/settings_provider.dart lib/screens/splash_screen.dart lib/screens/themes_screen.dart lib/services/settings_service.dart lib/services/theme_service.dart "
-          find lib -type f | while read -r f; do
-            case "$KEEP" in
-              *" $f "*) ;;
-              *) echo "removing $f"; rm -f "$f" ;;
-            esac
-          done
+          find lib -type f \
+            ! -path "lib/main.dart" \
+            ! -path "lib/app.dart" \
+            ! -path "lib/core/constants/app_constants.dart" \
+            ! -path "lib/core/constants/app_strings.dart" \
+            ! -path "lib/core/theme/app_theme.dart" \
+            ! -path "lib/models/song.dart" \
+            ! -path "lib/models/album.dart" \
+            ! -path "lib/models/artist.dart" \
+            ! -path "lib/models/playlist.dart" \
+            ! -path "lib/providers/settings_provider.dart" \
+            ! -path "lib/screens/splash_screen.dart" \
+            ! -path "lib/screens/themes_screen.dart" \
+            ! -path "lib/services/settings_service.dart" \
+            ! -path "lib/services/theme_service.dart" \
+            -print -delete
+          find lib -type d -empty -delete
           find test -type f ! -name widget_test.dart -delete
           rm -rf android
+          echo "--- remaining files in lib ---"
+          find lib -type f | sort
       - name: Setup Android scaffold
         script: bash setup_android.sh
       - name: Get packages
