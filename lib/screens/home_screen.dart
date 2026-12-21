@@ -1,150 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../services/library_provider.dart';
-import '../services/player_service.dart';
-import '../widgets/mini_player.dart';
+import '../core/constants/app_constants.dart';
+import '../core/constants/app_strings.dart';
+import '../providers/settings_provider.dart';
+import '../widgets/album_carousel.dart';
+import '../widgets/library_gate.dart';
 import '../widgets/song_tile.dart';
-import 'library_tabs.dart';
-import 'settings_screen.dart';
+import 'favorites_screen.dart';
+import 'recent_screen.dart';
+import 'song_list_screen.dart';
+import 'themes_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onSeeAllSongs;
+
+  const HomeScreen({super.key, required this.onSeeAllSongs});
+
+  void _push(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final lib = context.watch<LibraryProvider>();
+    final s = context.watch<SettingsProvider>();
+    final lang = s.language;
+    final p = s.palette;
 
-    return DefaultTabController(
-      length: 5,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'Sonara',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () => showSearch<void>(
-                context: context,
-                delegate: SongSearchDelegate(lib),
-              ),
-            ),
-            PopupMenuButton<SortMode>(
-              icon: const Icon(Icons.sort),
-              tooltip: 'Sort',
-              onSelected: lib.setSort,
-              itemBuilder: (_) => [
-                _sortItem(lib, SortMode.title, 'Title'),
-                _sortItem(lib, SortMode.artist, 'Artist'),
-                _sortItem(lib, SortMode.dateAdded, 'Recently added'),
-                _sortItem(lib, SortMode.duration, 'Duration'),
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 4),
+            child: Row(
+              children: [
+                Text(
+                  AppConstants.appName,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 5,
+                    color: p.primary,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.palette_outlined),
+                  tooltip: AppStrings.tr('themes', lang),
+                  onPressed: () => _push(context, const ThemesScreen()),
+                ),
               ],
             ),
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              ),
-            ),
-          ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'Songs'),
-              Tab(text: 'Albums'),
-              Tab(text: 'Artists'),
-              Tab(text: 'Playlists'),
-              Tab(text: 'Favorites'),
-            ],
           ),
-        ),
-        body: lib.loading
-            ? const Center(child: CircularProgressIndicator())
-            : !lib.granted
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_outline, size: 64),
-                        const SizedBox(height: 12),
-                        const Text('Sonara needs access to your music'),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: lib.load,
-                          child: const Text('Allow access'),
-                        ),
-                      ],
-                    ),
-                  )
-                : const TabBarView(
+          Expanded(
+            child: LibraryGate(
+              builder: (context, lib) {
+                final albums = lib.albums;
+                final recent = lib.recentSongs.take(5).toList();
+                final favs = lib.favoriteSongs;
+                final all = lib.sortedSongs.take(10).toList();
+                return RefreshIndicator(
+                  onRefresh: lib.refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 24),
                     children: [
-                      SongsTab(),
-                      AlbumsTab(),
-                      ArtistsTab(),
-                      PlaylistsTab(),
-                      FavoritesTab(),
+                      _SectionHeader(title: AppStrings.tr('albums', lang)),
+                      AlbumCarousel(
+                        albums: albums,
+                        lang: lang,
+                        onTap: (a) => openAlbumSongs(context, a, lang),
+                      ),
+                      _SectionHeader(
+                        title: AppStrings.tr('recent', lang),
+                        seeAllLabel: AppStrings.tr('see_all', lang),
+                        onSeeAll: () => _push(context, const RecentScreen()),
+                      ),
+                      for (final song in recent) SongTile(song: song),
+                      _SectionHeader(
+                        title: AppStrings.tr('favorites', lang),
+                        seeAllLabel: AppStrings.tr('see_all', lang),
+                        onSeeAll: favs.isEmpty
+                            ? null
+                            : () => _push(context, const FavoritesScreen()),
+                      ),
+                      if (favs.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 8),
+                          child: Text(AppStrings.tr('no_favorites', lang)),
+                        )
+                      else
+                        for (final song in favs.take(5)) SongTile(song: song),
+                      _SectionHeader(
+                        title: AppStrings.tr('all_songs', lang),
+                        seeAllLabel: AppStrings.tr('see_all', lang),
+                        onSeeAll: onSeeAllSongs,
+                      ),
+                      for (final song in all) SongTile(song: song),
                     ],
                   ),
-        bottomNavigationBar: const MiniPlayer(),
+                );
+              },
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  PopupMenuItem<SortMode> _sortItem(
-      LibraryProvider lib, SortMode mode, String label) {
-    return CheckedPopupMenuItem<SortMode>(
-      value: mode,
-      checked: lib.sortMode == mode,
-      child: Text(label),
     );
   }
 }
 
-class SongSearchDelegate extends SearchDelegate<void> {
-  SongSearchDelegate(this.lib);
-  final LibraryProvider lib;
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String? seeAllLabel;
+  final VoidCallback? onSeeAll;
+
+  const _SectionHeader({
+    required this.title,
+    this.seeAllLabel,
+    this.onSeeAll,
+  });
 
   @override
-  List<Widget>? buildActions(BuildContext context) => [
-        if (query.isNotEmpty)
-          IconButton(
-            icon: const Icon(Icons.clear),
-            onPressed: () => query = '',
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
           ),
-      ];
-
-  @override
-  Widget? buildLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => close(context, null),
-      );
-
-  @override
-  Widget buildResults(BuildContext context) => _list(context);
-
-  @override
-  Widget buildSuggestions(BuildContext context) => _list(context);
-
-  Widget _list(BuildContext context) {
-    if (query.trim().isEmpty) {
-      return const EmptyState(
-        icon: Icons.search,
-        text: 'Search songs, artists or albums',
-      );
-    }
-    final res = lib.search(query);
-    if (res.isEmpty) {
-      return const EmptyState(icon: Icons.search_off, text: 'No results');
-    }
-    return ListView.builder(
-      itemCount: res.length,
-      itemBuilder: (c, i) => SongTile(
-        song: res[i],
-        onTap: () => PlayerService.instance.playQueue(res, i),
+          if (onSeeAll != null && seeAllLabel != null)
+            TextButton(onPressed: onSeeAll, child: Text(seeAllLabel!)),
+        ],
       ),
     );
   }
