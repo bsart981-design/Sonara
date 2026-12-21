@@ -1,68 +1,66 @@
 import 'package:flutter/material.dart';
-import 'package:on_audio_query_forked/on_audio_query.dart';
 import 'package:provider/provider.dart';
 
-import '../services/library_provider.dart';
-import '../services/player_service.dart';
-import '../services/user_data_provider.dart';
-import '../widgets/mini_player.dart';
+import '../core/constants/app_strings.dart';
+import '../models/album.dart';
+import '../models/artist.dart';
+import '../models/song.dart';
+import '../providers/library_provider.dart';
 import '../widgets/song_tile.dart';
 
-typedef SongsBuilder = List<SongModel> Function(
-    LibraryProvider lib, UserDataProvider user);
-
+/// Generic reactive list of songs chosen by [selector].
 class SongListScreen extends StatelessWidget {
+  final String title;
+  final String emptyText;
+  final List<Song> Function(LibraryProvider lib) selector;
+
   const SongListScreen({
     super.key,
     required this.title,
-    required this.songsBuilder,
-    this.subtitle,
-    this.playlistName,
+    required this.emptyText,
+    required this.selector,
   });
-
-  final String title;
-  final String? subtitle;
-  final String? playlistName;
-  final SongsBuilder songsBuilder;
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<LibraryProvider, UserDataProvider>(
-      builder: (context, lib, user, _) {
-        final songs = songsBuilder(lib, user);
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (subtitle != null)
-                  Text(subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall),
-              ],
+    final songs = selector(context.watch<LibraryProvider>());
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: songs.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(emptyText, textAlign: TextAlign.center),
+              ),
+            )
+          : ListView.builder(
+              itemCount: songs.length,
+              itemBuilder: (_, i) => SongTile(song: songs[i]),
             ),
-          ),
-          body: songs.isEmpty
-              ? const EmptyState(
-                  icon: Icons.music_off,
-                  text: 'No songs here yet',
-                )
-              : ListView.builder(
-                  itemCount: songs.length + 1,
-                  itemBuilder: (c, i) {
-                    if (i == 0) return PlayAllHeader(songs: songs);
-                    final idx = i - 1;
-                    return SongTile(
-                      song: songs[idx],
-                      playlistName: playlistName,
-                      onTap: () =>
-                          PlayerService.instance.playQueue(songs, idx),
-                    );
-                  },
-                ),
-          bottomNavigationBar: const MiniPlayer(),
-        );
-      },
     );
   }
+}
+
+void openAlbumSongs(BuildContext context, Album album, String lang) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => SongListScreen(
+        title: AppStrings.nameOrUnknown(album.name, lang),
+        emptyText: AppStrings.tr('no_results', lang),
+        selector: (lib) => lib.songsOfAlbum(album.id),
+      ),
+    ),
+  );
+}
+
+void openArtistSongs(BuildContext context, Artist artist, String lang) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => SongListScreen(
+        title: AppStrings.nameOrUnknown(artist.name, lang),
+        emptyText: AppStrings.tr('no_results', lang),
+        selector: (lib) => lib.songsOfArtist(artist.name),
+      ),
+    ),
+  );
 }
