@@ -34,6 +34,7 @@ workflows:
           ./lib/screens/song_list_screen.dart
           ./lib/screens/favorites_screen.dart
           ./lib/screens/recent_screen.dart
+          ./lib/screens/player_screen.dart
           ./lib/services/settings_service.dart
           ./lib/services/theme_service.dart
           ./lib/services/favorites_service.dart
@@ -44,9 +45,14 @@ workflows:
           ./lib/widgets/custom_navigation.dart
           ./lib/widgets/library_gate.dart
           ./lib/widgets/mini_player.dart
+          ./lib/widgets/vinyl_player.dart
+          ./lib/widgets/seek_bar.dart
+          ./lib/widgets/music_controls.dart
+          ./lib/widgets/audio_visualizer.dart
           ./test/widget_test.dart
           ./test/library_test.dart
           ./test/queue_test.dart
+          ./test/seek_bar_test.dart
           EOF
           find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' -not -path './android/*' | sort > /tmp/all.txt
           grep -vxFf /tmp/keep.txt /tmp/all.txt | while read -r f; do echo "removing $f"; rm -f "$f"; done || true
