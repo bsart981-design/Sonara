@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
+import '../core/constants/settings_strings.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/album_carousel.dart';
 import '../widgets/library_gate.dart';
 import '../widgets/song_tile.dart';
 import 'favorites_screen.dart';
 import 'recent_screen.dart';
+import 'settings_screen.dart';
 import 'song_list_screen.dart';
 import 'themes_screen.dart';
 
@@ -48,6 +50,11 @@ class HomeScreen extends StatelessWidget {
                   icon: const Icon(Icons.palette_outlined),
                   tooltip: AppStrings.tr('themes', lang),
                   onPressed: () => _push(context, const ThemesScreen()),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.settings_outlined),
+                  tooltip: SettingsStrings.tr('settings', lang),
+                  onPressed: () => _push(context, const SettingsScreen()),
                 ),
               ],
             ),
