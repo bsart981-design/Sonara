@@ -30,3 +30,13 @@ List<Song> searchSongs(List<Song> songs, String query) {
           s.album.toLowerCase().contains(q))
       .toList();
 }
+
+/// True when both lists contain the same songs in the same order.
+bool sameQueue(List<Song> a, List<Song> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].id != b[i].id) return false;
+  }
+  return true;
+}
