@@ -35,7 +35,7 @@ class SongListScreen extends StatelessWidget {
             )
           : ListView.builder(
               itemCount: songs.length,
-              itemBuilder: (_, i) => SongTile(song: songs[i]),
+              itemBuilder: (_, i) => SongTile(song: songs[i], queue: songs),
             ),
     );
   }
