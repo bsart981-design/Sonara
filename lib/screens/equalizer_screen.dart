@@ -55,6 +55,15 @@ class _EqualizerScreenState extends State<EqualizerScreen>
     'custom': Icons.settings,
   };
 
+  static String _presetLabel(String name, String lang) {
+    final key = switch (name) {
+      'bass' => 'eq_bass_preset',
+      'treble' => 'eq_treble_preset',
+      _ => 'eq_$name',
+    };
+    return FeatureStrings.tr(key, lang);
+  }
+
   @override
   Widget build(BuildContext context) {
     final eq = context.watch<EqualizerProvider>();
@@ -166,7 +175,7 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                                 final name = kEqPresetOrder[i];
                                 final selected = eq.preset == name;
                                 return _PresetCard(
-                                  label: t('eq_$name'),
+                                  label: _presetLabel(name, lang),
                                   icon: _presetIcons[name] ?? Icons.tune,
                                   selected: selected,
                                   accent: scheme.primary,
