@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_strings.dart';
+import '../core/constants/feature_strings.dart';
 import '../providers/library_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/sleep_timer_provider.dart';
 import '../widgets/audio_visualizer.dart';
 import '../widgets/music_controls.dart';
 import '../widgets/seek_bar.dart';
 import '../widgets/vinyl_player.dart';
+import 'equalizer_screen.dart';
+import 'sleep_timer_screen.dart';
 
 Future<void> openPlayer(BuildContext context) {
   return Navigator.of(context).push(
@@ -42,6 +46,8 @@ class PlayerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>();
     final settings = context.watch<SettingsProvider>();
+    final sleepActive =
+        context.select<SleepTimerProvider, bool>((s) => s.active);
     final lang = settings.language;
     final palette = settings.palette;
     final scheme = Theme.of(context).colorScheme;
@@ -70,6 +76,25 @@ class PlayerScreen extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(AppStrings.tr('now_playing', lang)),
+        actions: [
+          IconButton(
+            tooltip: FeatureStrings.tr('equalizer', lang),
+            icon: const Icon(Icons.equalizer),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const EqualizerScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: FeatureStrings.tr('sleep_timer', lang),
+            icon: Icon(
+              sleepActive ? Icons.bedtime : Icons.bedtime_outlined,
+              color: sleepActive ? scheme.primary : null,
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SleepTimerScreen()),
+            ),
+          ),
+        ],
       ),
       body: Container(
         decoration: BoxDecoration(
