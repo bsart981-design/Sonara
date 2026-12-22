@@ -51,7 +51,6 @@ const List<PlayerThemeInfo> kPlayerThemes = [
       icon: Icons.view_carousel),
 ];
 
-/// Shared bits used by all theme widgets
 class PlayerThemeData {
   final Song song;
   final bool playing;
@@ -168,7 +167,8 @@ class PosterPlayerTheme extends StatelessWidget {
                         value: progress,
                         strokeWidth: 2.5,
                         backgroundColor: Colors.black12,
-                        valueColor: const AlwaysStoppedAnimation(Colors.black87),
+                        valueColor:
+                            const AlwaysStoppedAnimation(Colors.black87),
                       ),
                     ),
                   ],
@@ -187,7 +187,9 @@ class PosterPlayerTheme extends StatelessWidget {
             children: [
               IconButton(
                 icon: Icon(Icons.repeat,
-                    color: d.loopLabel == 'off' ? Colors.black26 : Colors.black),
+                    color: d.loopLabel == 'off'
+                        ? Colors.black26
+                        : Colors.black),
                 onPressed: d.onCycleRepeat,
               ),
               IconButton(
@@ -312,7 +314,9 @@ class BlobPlayerTheme extends StatelessWidget {
             children: [
               IconButton(
                 icon: Icon(Icons.repeat,
-                    color: d.loopLabel == 'off' ? Colors.black26 : Colors.black),
+                    color: d.loopLabel == 'off'
+                        ? Colors.black26
+                        : Colors.black),
                 onPressed: d.onCycleRepeat,
               ),
               IconButton(
@@ -521,8 +525,8 @@ class _CassettePlayerThemeState extends State<CassettePlayerTheme>
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(d.song.artist,
-                    style: const TextStyle(
-                        color: Colors.white70, fontSize: 14)),
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 14)),
               ],
             ),
           ),
@@ -585,8 +589,8 @@ class GlassPlayerTheme extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(Icons.arrow_back_ios, color: Colors.white70, size: 16),
               SizedBox(width: 8),
               Text('Playlist - My Favourite',
@@ -701,7 +705,8 @@ class GlassPlayerTheme extends StatelessWidget {
                                 Border.all(color: Colors.white, width: 4),
                             boxShadow: [
                               BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.26),
+                                  color:
+                                      Colors.black.withValues(alpha: 0.26),
                                   blurRadius: 10),
                             ],
                           ),
