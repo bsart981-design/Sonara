@@ -3,10 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_strings.dart';
+import '../core/constants/feature_strings.dart';
 import '../core/constants/settings_strings.dart';
+import '../core/helpers/format_helpers.dart';
 import '../providers/library_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/sleep_timer_provider.dart';
 import '../services/permission_service.dart';
+import 'equalizer_screen.dart';
+import 'sleep_timer_screen.dart';
 import 'themes_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -65,12 +70,18 @@ class _SettingsScreenState extends State<SettingsScreen>
       );
   }
 
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<SettingsProvider>();
     final lib = context.watch<LibraryProvider>();
+    final sleep = context.watch<SleepTimerProvider>();
     final lang = s.language;
     String t(String key) => SettingsStrings.tr(key, lang);
+    String f(String key) => FeatureStrings.tr(key, lang);
     final musicOk = lib.status != LibraryStatus.needsPermission;
 
     return Scaffold(
@@ -84,9 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             title: Text(AppStrings.tr('appearance', lang)),
             subtitle: Text(s.palette.name(lang)),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ThemesScreen()),
-            ),
+            onTap: () => _push(const ThemesScreen()),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -114,6 +123,27 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ),
               ],
             ),
+          ),
+          _Section(f('section_playback')),
+          ListTile(
+            leading: const Icon(Icons.equalizer),
+            title: Text(f('equalizer')),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => _push(const EqualizerScreen()),
+          ),
+          ListTile(
+            leading: Icon(
+              sleep.active ? Icons.bedtime : Icons.bedtime_outlined,
+              color: sleep.active ? Theme.of(context).colorScheme.primary : null,
+            ),
+            title: Text(f('sleep_timer')),
+            subtitle: sleep.active
+                ? Text(
+                    '${f('sleep_active')} ${fmtDuration(sleep.remaining)}',
+                  )
+                : null,
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => _push(const SleepTimerScreen()),
           ),
           _Section(t('section_library')),
           ListTile(
