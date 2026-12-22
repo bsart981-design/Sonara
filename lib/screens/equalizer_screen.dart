@@ -90,7 +90,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
               builder: (context, _) => ListView(
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
-                  // ─── Toggle Card ───
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Container(
@@ -118,8 +117,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                       ),
                     ),
                   ),
-
-                  // ─── Visualizer + Curve ───
                   Opacity(
                     opacity: eq.enabled ? 1.0 : 0.35,
                     child: IgnorePointer(
@@ -150,8 +147,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                               ),
                             ),
                           ),
-
-                          // ─── Presets ───
                           _Header(
                             icon: Icons.auto_awesome,
                             text: t('eq_presets'),
@@ -180,8 +175,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                               },
                             ),
                           ),
-
-                          // ─── Bands ───
                           _Header(
                             icon: Icons.graphic_eq,
                             text: t('eq_bands'),
@@ -210,8 +203,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
                               ),
                             ),
                           ),
-
-                          // ─── Bass / Treble ───
                           _Header(
                             icon: Icons.speaker,
                             text: lang == 'ar' ? 'تحكم إضافي' : 'Extras',
@@ -241,10 +232,6 @@ class _EqualizerScreenState extends State<EqualizerScreen>
     );
   }
 }
-
-// ─────────────────────────────────────────────
-// Widgets
-// ─────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
   final IconData icon;
@@ -504,8 +491,7 @@ class _BarsPainter extends CustomPainter {
 
     for (var i = 0; i < barCount; i++) {
       final phase = (progress + i * 0.09) % 1.0;
-      final wave =
-          (math.sin(phase * math.pi * 2) + 1) / 2; // 0..1
+      final wave = (math.sin(phase * math.pi * 2) + 1) / 2;
       final h = active
           ? (size.height * (0.25 + 0.65 * wave))
           : size.height * 0.18;
@@ -546,7 +532,6 @@ class _CurvePainter extends CustomPainter {
     double y(double g) =>
         size.height * 0.1 + size.height * 0.8 * (1 - (g - minDb) / range);
 
-    // Zero line
     canvas.drawLine(
       Offset(0, y(0)),
       Offset(size.width, y(0)),
@@ -570,14 +555,12 @@ class _CurvePainter extends CustomPainter {
       path.cubicTo(cx, a.dy, cx, b.dy, b.dx, b.dy);
     }
 
-    // fill
     final fill = Path.from(path)
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
     canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.12));
 
-    // glow
     if (glow) {
       final p = Paint()
         ..style = PaintingStyle.stroke
@@ -588,7 +571,6 @@ class _CurvePainter extends CustomPainter {
       canvas.drawPath(path, p);
     }
 
-    // line
     canvas.drawPath(
       path,
       Paint()
@@ -598,7 +580,6 @@ class _CurvePainter extends CustomPainter {
         ..color = color,
     );
 
-    // points
     final dot = Paint()..color = color;
     for (final pt in pts) {
       canvas.drawCircle(pt, 4.5, dot);
