@@ -7,12 +7,10 @@ const Map<String, List<double>> kEqPresets = {
   'pop':       [-1, 2, 4, 2, -1],
   'jazz':      [3, 1, -2, 1, 3],
   'classical': [4, 2, -1, 3, 4],
-  // ✅ قوالب جديدة
   'bass':      [8, 5, 0, 1, 2],
   'vocal':     [-2, 0, 4, 4, 0],
   'treble':    [-2, 0, 2, 5, 7],
   'club':      [6, 3, 2, 4, 5],
-  'flat':      [0, 0, 0, 0, 0],
 };
 
 const List<String> kEqPresetOrder = [
@@ -28,7 +26,6 @@ const List<String> kEqPresetOrder = [
   'custom',
 ];
 
-/// Maximum extra gain (dB) added by the bass / treble sliders.
 const double kBassTrebleMaxDb = 6.0;
 
 List<double> presetGains(String name, int bandCount) {
