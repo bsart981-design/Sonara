@@ -19,7 +19,8 @@ class PlayerProvider extends ChangeNotifier {
   static const String _kVolume = 'player_volume';
 
   final SharedPreferences _prefs;
-  final AudioPlayer _player = AudioPlayer();
+  late final AudioPlayer _player;
+  final VoidCallback? onSourceLoaded;
   final List<StreamSubscription<dynamic>> _subs = [];
   Timer? _saveTimer;
 
@@ -34,7 +35,15 @@ class PlayerProvider extends ChangeNotifier {
   bool _hasError = false;
   int _errorStreak = 0;
 
-  PlayerProvider(this._prefs) {
+  PlayerProvider(
+    this._prefs,
+    AndroidEqualizer equalizer, {
+    this.onSourceLoaded,
+  }) {
+    _player = AudioPlayer(
+      audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]),
+    );
+
     final savedShuffle = _prefs.getBool(_kShuffle) ?? false;
     final savedLoop = _prefs.getInt(_kLoop) ?? 0;
     final savedSpeed = _prefs.getDouble(_kSpeed) ?? 1.0;
@@ -140,7 +149,8 @@ class PlayerProvider extends ChangeNotifier {
   ) async {
     try {
       await _player.setShuffleModeEnabled(shuffle);
-      final loop = LoopMode.values[loopIndex.clamp(0, LoopMode.values.length - 1)];
+      final loop =
+          LoopMode.values[loopIndex.clamp(0, LoopMode.values.length - 1)];
       await _player.setLoopMode(loop);
       await _player.setSpeed(speed);
       await _player.setVolume(volume);
@@ -195,6 +205,7 @@ class PlayerProvider extends ChangeNotifier {
         initialIndex: safe,
         initialPosition: position,
       );
+      onSourceLoaded?.call();
       if (autoPlay) unawaited(_player.play());
     } catch (_) {
       _hasError = true;
@@ -259,6 +270,25 @@ class PlayerProvider extends ChangeNotifier {
   Future<void> setVolume(double value) async {
     await _player.setVolume(value);
     await _prefs.setDouble(_kVolume, value);
+  }
+
+  /// Smoothly lowers the volume, pauses, then restores the volume.
+  Future<void> fadeOutAndPause([
+    Duration duration = const Duration(seconds: 3),
+  ]) async {
+    if (!_player.playing) return;
+    final original = _player.volume;
+    const steps = 12;
+    final stepMs = (duration.inMilliseconds / steps).round();
+    try {
+      for (var i = 1; i <= steps; i++) {
+        await Future<void>.delayed(Duration(milliseconds: stepMs));
+        await _player.setVolume(original * (1 - i / steps));
+      }
+      await _player.pause();
+    } finally {
+      await _player.setVolume(original);
+    }
   }
 
   /// Loads the last session's queue (paused) once the library is ready.
