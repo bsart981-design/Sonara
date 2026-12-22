@@ -2,11 +2,17 @@ import 'dart:math' as math;
 
 /// Reference curves (dB) sampled at 5 points, low to high frequency.
 const Map<String, List<double>> kEqPresets = {
-  'normal': [0, 0, 0, 0, 0],
-  'rock': [4, 2, -1, 2, 4],
-  'pop': [-1, 2, 4, 2, -1],
-  'jazz': [3, 1, -2, 1, 3],
+  'normal':    [0, 0, 0, 0, 0],
+  'rock':      [4, 2, -1, 2, 4],
+  'pop':       [-1, 2, 4, 2, -1],
+  'jazz':      [3, 1, -2, 1, 3],
   'classical': [4, 2, -1, 3, 4],
+  // ✅ قوالب جديدة
+  'bass':      [8, 5, 0, 1, 2],
+  'vocal':     [-2, 0, 4, 4, 0],
+  'treble':    [-2, 0, 2, 5, 7],
+  'club':      [6, 3, 2, 4, 5],
+  'flat':      [0, 0, 0, 0, 0],
 };
 
 const List<String> kEqPresetOrder = [
@@ -15,13 +21,16 @@ const List<String> kEqPresetOrder = [
   'pop',
   'jazz',
   'classical',
+  'bass',
+  'vocal',
+  'treble',
+  'club',
   'custom',
 ];
 
 /// Maximum extra gain (dB) added by the bass / treble sliders.
 const double kBassTrebleMaxDb = 6.0;
 
-/// Gains for [bandCount] bands, interpolated from the preset's reference curve.
 List<double> presetGains(String name, int bandCount) {
   final ref = kEqPresets[name] ?? kEqPresets['normal']!;
   if (bandCount <= 0) return <double>[];
@@ -35,7 +44,6 @@ List<double> presetGains(String name, int bandCount) {
   });
 }
 
-/// Base band gains plus the bass/treble extras, clamped to the device range.
 List<double> effectiveGains({
   required List<double> base,
   required double bass,
