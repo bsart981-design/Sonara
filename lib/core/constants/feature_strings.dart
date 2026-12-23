@@ -1,4 +1,4 @@
-/// Strings for the equalizer and sleep timer (English + Arabic).
+/// Strings for equalizer, sleep timer and themes (English + Arabic).
 class FeatureStrings {
   FeatureStrings._();
 
@@ -22,10 +22,6 @@ class FeatureStrings {
       'eq_pop': 'Pop',
       'eq_jazz': 'Jazz',
       'eq_classical': 'Classical',
-      'eq_bass_preset': 'Bass',
-      'eq_vocal': 'Vocal',
-      'eq_treble_preset': 'Treble',
-      'eq_club': 'Club',
       'eq_custom': 'Custom',
       'sleep_timer': 'Sleep timer',
       'sleep_active': 'Music will stop in',
@@ -37,6 +33,13 @@ class FeatureStrings {
       'sleep_set': 'Sleep timer set',
       'sleep_hint':
           'The volume fades out smoothly before the music stops. The timer works while the app is in the background, but it may be cancelled if you close the app from the recent apps list.',
+      'themes_hint': 'Swipe left or right to preview and apply a theme',
+      'style_vinyl': 'Classic vinyl',
+      'style_turntable': 'Close-up turntable',
+      'style_arc': 'Arc',
+      'style_wave': 'Wave',
+      'style_oval': 'Oval',
+      'style_dial': 'Jog dial',
     },
     'ar': {
       'section_playback': 'التشغيل',
@@ -57,10 +60,6 @@ class FeatureStrings {
       'eq_pop': 'بوب',
       'eq_jazz': 'جاز',
       'eq_classical': 'كلاسيك',
-      'eq_bass_preset': 'باص قوي',
-      'eq_vocal': 'صوت واضح',
-      'eq_treble_preset': 'حاد',
-      'eq_club': 'نادي',
       'eq_custom': 'مخصص',
       'sleep_timer': 'مؤقت النوم',
       'sleep_active': 'سيتوقف التشغيل بعد',
@@ -72,6 +71,13 @@ class FeatureStrings {
       'sleep_set': 'تم ضبط مؤقت النوم',
       'sleep_hint':
           'يخفت الصوت تدريجياً قبل التوقف. يعمل المؤقت والتطبيق في الخلفية، لكنه قد يلغى لو أغلقت التطبيق من قائمة التطبيقات الأخيرة.',
+      'themes_hint': 'اسحب يميناً ويساراً لمعاينة الثيم وتطبيقه',
+      'style_vinyl': 'أسطوانة كلاسيكية',
+      'style_turntable': 'مشغل أسطوانات قريب',
+      'style_arc': 'قوس',
+      'style_wave': 'موجة',
+      'style_oval': 'بيضاوي',
+      'style_dial': 'قرص دوّار',
     },
   };
 
