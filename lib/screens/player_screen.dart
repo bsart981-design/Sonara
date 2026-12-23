@@ -13,19 +13,15 @@ import '../widgets/audio_visualizer.dart';
 import '../widgets/music_controls.dart';
 import '../widgets/seek_bar.dart';
 import '../widgets/vinyl_player.dart';
-
-// استيرادات ملفات الثيمات من الجذر الرئيسي (root)
-import '../../blob_theme.dart';
-import '../../cassette_theme.dart';
-import '../../glass_theme.dart';
-import '../../player_theme_data.dart';
-import '../../player_theme_picker.dart';
-import '../../poster_theme.dart';
-import '../../stacked_theme.dart';
-
-// المعادل ومؤقت النوم من نفس المجلد
-import 'equalizer_screen.dart';
+import 'equalizer_pro_screen.dart';
 import 'sleep_timer_screen.dart';
+import 'themes/blob_theme.dart';
+import 'themes/cassette_theme.dart';
+import 'themes/glass_theme.dart';
+import 'themes/player_theme_data.dart';
+import 'themes/player_theme_picker.dart';
+import 'themes/poster_theme.dart';
+import 'themes/stacked_theme.dart';
 
 Future<void> openPlayer(BuildContext context) {
   return Navigator.of(context).push(
@@ -153,7 +149,7 @@ class PlayerScreen extends StatelessWidget {
             tooltip: FeatureStrings.tr('equalizer', lang),
             icon: const Icon(Icons.equalizer),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EqualizerScreen()),
+              MaterialPageRoute(builder: (_) => const EqualizerProScreen()),
             ),
           ),
           IconButton(
