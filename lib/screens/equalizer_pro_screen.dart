@@ -138,6 +138,7 @@ class _EqualizerProScreenState extends State<EqualizerProScreen>
                               size: const Size(double.infinity, 70),
                             ),
                           ),
+
                           // ─── Curve ───
                           Padding(
                             padding: const EdgeInsets.symmetric(
