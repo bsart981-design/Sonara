@@ -13,7 +13,7 @@ import '../widgets/audio_visualizer.dart';
 import '../widgets/music_controls.dart';
 import '../widgets/seek_bar.dart';
 import '../widgets/vinyl_player.dart';
-import 'equalizer_pro_screen.dart';
+import 'equalizer_screen.dart';
 import 'sleep_timer_screen.dart';
 
 Future<void> openPlayer(BuildContext context) {
@@ -81,7 +81,7 @@ class PlayerScreen extends StatelessWidget {
             tooltip: FeatureStrings.tr('equalizer', lang),
             icon: const Icon(Icons.equalizer),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EqualizerProScreen()),
+              MaterialPageRoute(builder: (_) => const EqualizerScreen()),
             ),
           ),
           IconButton(
