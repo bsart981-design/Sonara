@@ -13,7 +13,8 @@ import '../widgets/audio_visualizer.dart';
 import '../widgets/music_controls.dart';
 import '../widgets/seek_bar.dart';
 import '../widgets/vinyl_player.dart';
-import 'equalizer_screen.dart';
+import 'equalizer_pro_screen.dart';
+import 'player_themes.dart';
 import 'sleep_timer_screen.dart';
 
 Future<void> openPlayer(BuildContext context) {
@@ -42,6 +43,46 @@ class PlayerScreen extends StatelessWidget {
   static String _speedLabel(double v) =>
       v == v.roundToDouble() ? '${v.toInt()}x' : '${v}x';
 
+  static Future<void> _showThemePicker(BuildContext context) async {
+    final settings = context.read<SettingsProvider>();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const Text(
+                'اختر ثيم المشغل',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 18),
+              PlayerThemePicker(
+                currentIndex: settings.playerThemeIndex,
+                onChanged: (i) => settings.setPlayerTheme(i),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>();
@@ -65,11 +106,32 @@ class PlayerScreen extends StatelessWidget {
     final width = MediaQuery.of(context).size.width;
     final stage = math.min(width - 32, 380.0);
     final topPad = kToolbarHeight + MediaQuery.of(context).padding.top + 8;
+    final themeIndex = settings.playerThemeIndex;
+
+    final data = PlayerThemeData(
+      song: song,
+      playing: player.playing,
+      position: player.position,
+      duration: song.duration,
+      isFav: isFav,
+      shuffle: player.shuffle,
+      loopLabel: player.loopMode.name,
+      accent: palette.primary,
+      background: palette.background,
+      onTogglePlay: player.togglePlay,
+      onNext: player.next,
+      onPrevious: player.previous,
+      onToggleFav: () =>
+          context.read<LibraryProvider>().toggleFavorite(song.id),
+      onCycleRepeat: player.cycleRepeat,
+      onToggleShuffle: () => player.setShuffle(!player.shuffle),
+      onSeek: player.seek,
+    );
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: themeIndex == 0 ? Colors.transparent : scheme.surface,
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.keyboard_arrow_down, size: 32),
@@ -81,8 +143,13 @@ class PlayerScreen extends StatelessWidget {
             tooltip: FeatureStrings.tr('equalizer', lang),
             icon: const Icon(Icons.equalizer),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EqualizerScreen()),
+              MaterialPageRoute(builder: (_) => const EqualizerProScreen()),
             ),
+          ),
+          IconButton(
+            tooltip: lang == 'ar' ? 'ثيم المشغل' : 'Player theme',
+            icon: const Icon(Icons.palette_outlined),
+            onPressed: () => _showThemePicker(context),
           ),
           IconButton(
             tooltip: FeatureStrings.tr('sleep_timer', lang),
@@ -96,128 +163,143 @@ class PlayerScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              palette.primary.withValues(alpha: 0.28),
-              palette.background,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(16, topPad, 16, 24),
-            children: [
-              Center(
-                child: VinylPlayer(
-                  albumId: song.albumId,
-                  playing: player.playing,
-                  size: stage,
-                  accent: palette.primary,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        child: switch (themeIndex) {
+          1 => PosterPlayerTheme(key: const ValueKey(1), d: data),
+          2 => BlobPlayerTheme(key: const ValueKey(2), d: data),
+          3 => CassettePlayerTheme(key: const ValueKey(3), d: data),
+          4 => GlassPlayerTheme(key: const ValueKey(4), d: data),
+          5 => StackedPlayerTheme(key: const ValueKey(5), d: data),
+          _ => Container(
+              key: const ValueKey(0),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    palette.primary.withValues(alpha: 0.28),
+                    palette.background,
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: SafeArea(
+                top: false,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(16, topPad, 16, 24),
+                  children: [
+                    Center(
+                      child: VinylPlayer(
+                        albumId: song.albumId,
+                        playing: player.playing,
+                        size: stage,
+                        accent: palette.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
                       children: [
-                        Text(
-                          song.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                song.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                AppStrings.nameOrUnknown(song.artist, lang),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color:
+                                      scheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          AppStrings.nameOrUnknown(song.artist, lang),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: scheme.onSurface.withValues(alpha: 0.7),
+                        IconButton(
+                          iconSize: 28,
+                          icon: Icon(
+                            isFav ? Icons.favorite : Icons.favorite_border,
+                            color: isFav ? scheme.primary : null,
+                          ),
+                          onPressed: () => context
+                              .read<LibraryProvider>()
+                              .toggleFavorite(song.id),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    AudioVisualizer(
+                      playing: player.playing,
+                      color: palette.primary,
+                      height: 44,
+                    ),
+                    const SizedBox(height: 4),
+                    SeekBar(
+                      positionStream: player.positionStream,
+                      total: song.duration,
+                      onSeek: player.seek,
+                    ),
+                    const SizedBox(height: 8),
+                    const MusicControls(),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Icon(
+                          player.volume == 0
+                              ? Icons.volume_off
+                              : Icons.volume_up,
+                          color: scheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: player.volume.clamp(0.0, 1.0).toDouble(),
+                            onChanged: player.setVolume,
+                          ),
+                        ),
+                        PopupMenuButton<double>(
+                          tooltip: AppStrings.tr('speed', lang),
+                          initialValue: player.speed,
+                          onSelected: player.setSpeed,
+                          itemBuilder: (_) => [
+                            for (final v in _speeds)
+                              PopupMenuItem(
+                                  value: v, child: Text(_speedLabel(v))),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.speed),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _speedLabel(player.speed),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    iconSize: 28,
-                    icon: Icon(
-                      isFav ? Icons.favorite : Icons.favorite_border,
-                      color: isFav ? scheme.primary : null,
-                    ),
-                    onPressed: () => context
-                        .read<LibraryProvider>()
-                        .toggleFavorite(song.id),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              AudioVisualizer(
-                playing: player.playing,
-                color: palette.primary,
-                height: 44,
-              ),
-              const SizedBox(height: 4),
-              SeekBar(
-                positionStream: player.positionStream,
-                total: song.duration,
-                onSeek: player.seek,
-              ),
-              const SizedBox(height: 8),
-              const MusicControls(),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Icon(
-                    player.volume == 0 ? Icons.volume_off : Icons.volume_up,
-                    color: scheme.onSurface.withValues(alpha: 0.7),
-                  ),
-                  Expanded(
-                    child: Slider(
-                      value: player.volume.clamp(0.0, 1.0).toDouble(),
-                      onChanged: player.setVolume,
-                    ),
-                  ),
-                  PopupMenuButton<double>(
-                    tooltip: AppStrings.tr('speed', lang),
-                    initialValue: player.speed,
-                    onSelected: player.setSpeed,
-                    itemBuilder: (_) => [
-                      for (final v in _speeds)
-                        PopupMenuItem(value: v, child: Text(_speedLabel(v))),
-                    ],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.speed),
-                          const SizedBox(width: 6),
-                          Text(
-                            _speedLabel(player.speed),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+            ),
+        },
       ),
     );
   }
