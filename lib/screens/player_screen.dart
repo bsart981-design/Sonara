@@ -6,6 +6,7 @@ import '../core/constants/feature_strings.dart';
 import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/sleep_timer_provider.dart';
+import '../widgets/dynamic_background.dart';
 import 'equalizer_screen.dart';
 import 'player_styles/player_style_view.dart';
 import 'sleep_timer_screen.dart';
@@ -81,17 +82,10 @@ class PlayerScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              palette.primary.withValues(alpha: 0.28),
-              palette.background,
-            ],
-          ),
-        ),
+      body: DynamicBackground(
+        albumId: song.albumId,
+        palette: palette,
+        enabled: settings.dynamicBackground,
         child: SafeArea(
           top: false,
           child: PlayerStyleView(
