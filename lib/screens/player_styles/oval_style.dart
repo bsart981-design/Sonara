@@ -8,10 +8,11 @@ import '../../core/utils/player_utils.dart';
 import '../../widgets/album_art.dart';
 import '../../widgets/arc_seek_bar.dart';
 import '../../widgets/track_info.dart';
+import '../../widgets/vinyl_disc.dart';
 import '../../widgets/volume_speed_row.dart';
 import 'player_style_base.dart';
 
-/// Oval cover with the play button on top and an arc progress below.
+/// Oval cover with a spinning record peeking out behind it.
 class OvalStyle extends PlayerStyleWidget {
   const OvalStyle({
     super.key,
@@ -25,13 +26,15 @@ class OvalStyle extends PlayerStyleWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final ovalW = math.min(width * 0.6, 250.0);
+    final ovalW = math.min(width * 0.56, 240.0);
     final ovalH = ovalW * 1.28;
+    final disc = ovalW * 0.78;
     final muted = palette.text.withValues(alpha: 0.7);
 
     Widget roundButton(IconData icon, Duration delta) {
       return Container(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: palette.surface),
+        decoration:
+            BoxDecoration(shape: BoxShape.circle, color: palette.surface),
         child: IconButton(
           icon: Icon(icon, color: palette.text),
           onPressed: () => seekBy(player, delta),
@@ -44,41 +47,70 @@ class OvalStyle extends PlayerStyleWidget {
       children: [
         Center(
           child: SizedBox(
-            width: ovalW,
+            width: ovalW * 1.45,
             height: ovalH,
             child: Stack(
-              alignment: Alignment.center,
               children: [
-                ClipOval(
-                  child: SizedBox(
-                    width: ovalW,
-                    height: ovalH,
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      child: AlbumArt(
-                        id: song.albumId,
-                        type: ArtworkType.ALBUM,
-                        size: ovalH,
-                        radius: 0,
-                        decodeSize: 600,
-                      ),
+                Positioned(
+                  right: 0,
+                  bottom: ovalH * 0.04,
+                  child: VinylDisc(
+                    size: disc,
+                    spinning: player.playing,
+                    label: AlbumArt(
+                      id: song.albumId,
+                      type: ArtworkType.ALBUM,
+                      size: disc * 0.42,
+                      circle: true,
+                      decodeSize: 400,
                     ),
                   ),
                 ),
-                Material(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: player.togglePlay,
-                    child: SizedBox(
-                      width: 60,
-                      height: 60,
-                      child: Icon(
-                        player.playing ? Icons.pause : Icons.play_arrow,
-                        color: Colors.white,
-                        size: 36,
-                      ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: SizedBox(
+                    width: ovalW,
+                    height: ovalH,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ClipOval(
+                          child: SizedBox(
+                            width: ovalW,
+                            height: ovalH,
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              child: AlbumArt(
+                                id: song.albumId,
+                                type: ArtworkType.ALBUM,
+                                size: ovalH,
+                                radius: 0,
+                                decodeSize: 600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Material(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: player.togglePlay,
+                            child: SizedBox(
+                              width: 60,
+                              height: 60,
+                              child: Icon(
+                                player.playing
+                                    ? Icons.pause
+                                    : Icons.play_arrow,
+                                color: Colors.white,
+                                size: 36,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -102,10 +134,13 @@ class OvalStyle extends PlayerStyleWidget {
         ),
         StreamBuilder<Duration>(
           stream: player.positionStream,
-          builder: (context, snap) => Text(
-            '${fmtDuration(snap.data ?? Duration.zero)} / ${fmtDuration(song.duration)}',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.w700, color: muted),
+          builder: (context, snap) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '${fmtDuration(snap.data ?? Duration.zero)} / ${fmtDuration(song.duration)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w700, color: muted),
+            ),
           ),
         ),
         const SizedBox(height: 12),
