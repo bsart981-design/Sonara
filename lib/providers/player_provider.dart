@@ -37,12 +37,10 @@ class PlayerProvider extends ChangeNotifier {
 
   PlayerProvider(
     this._prefs,
-    AndroidEqualizer equalizer, {
+    AudioPipeline pipeline, {
     this.onSourceLoaded,
   }) {
-    _player = AudioPlayer(
-      audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]),
-    );
+    _player = AudioPlayer(audioPipeline: pipeline);
 
     final savedShuffle = _prefs.getBool(_kShuffle) ?? false;
     final savedLoop = _prefs.getInt(_kLoop) ?? 0;
