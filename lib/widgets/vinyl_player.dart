@@ -203,7 +203,8 @@ class _ArmPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     final pivot = Offset(s * 0.88, s * 0.07);
-    final angle = 0.42 * t;
+    // Parked slightly outward when stopped, lands on the record when playing.
+    final angle = -0.12 + 0.54 * t;
     final dir = Offset(-math.sin(angle), math.cos(angle));
     final end = pivot + dir * (s * 0.56);
 
