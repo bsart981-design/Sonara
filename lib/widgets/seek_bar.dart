@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/helpers/format_helpers.dart';
@@ -36,34 +35,39 @@ class _SeekBarState extends State<SeekBar> {
           color:
               Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
         );
-        return Column(
-          children: [
-            Slider(
-              value: cur,
-              min: 0,
-              max: maxV,
-              onChangeStart:
-                  totalMs > 0 ? (v) => setState(() => _drag = v) : null,
-              onChanged: totalMs > 0 ? (v) => setState(() => _drag = v) : null,
-              onChangeEnd: totalMs > 0
-                  ? (v) {
-                      widget.onSeek(Duration(milliseconds: v.round()));
-                      setState(() => _drag = null);
-                    }
-                  : null,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(fmtDuration(Duration(milliseconds: cur.round())),
-                      style: style),
-                  Text(fmtDuration(widget.total), style: style),
-                ],
+        // Progress always runs left to right, like every music player.
+        return Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              Slider(
+                value: cur,
+                min: 0,
+                max: maxV,
+                onChangeStart:
+                    totalMs > 0 ? (v) => setState(() => _drag = v) : null,
+                onChanged:
+                    totalMs > 0 ? (v) => setState(() => _drag = v) : null,
+                onChangeEnd: totalMs > 0
+                    ? (v) {
+                        widget.onSeek(Duration(milliseconds: v.round()));
+                        setState(() => _drag = null);
+                      }
+                    : null,
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(fmtDuration(Duration(milliseconds: cur.round())),
+                        style: style),
+                    Text(fmtDuration(widget.total), style: style),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
