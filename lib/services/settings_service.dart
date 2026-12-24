@@ -2,9 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
 
-/// Persistent local settings (theme + language + player theme).
+/// Persistent local settings (theme, language, dynamic background).
 class SettingsService {
-  static const String _kPlayerTheme = 'player_theme_index';
+  static const String _kDynamicBg = 'dynamic_background';
 
   final SharedPreferences _prefs;
   SettingsService._(this._prefs);
@@ -14,12 +14,12 @@ class SettingsService {
 
   int get themeIndex => _prefs.getInt(AppConstants.keyThemeIndex) ?? 0;
   String get language => _prefs.getString(AppConstants.keyLanguage) ?? 'ar';
-  int get playerThemeIndex => _prefs.getInt(_kPlayerTheme) ?? 0;
+  bool get dynamicBackground => _prefs.getBool(_kDynamicBg) ?? true;
 
   Future<void> setThemeIndex(int i) =>
       _prefs.setInt(AppConstants.keyThemeIndex, i);
   Future<void> setLanguage(String code) =>
       _prefs.setString(AppConstants.keyLanguage, code);
-  Future<void> setPlayerThemeIndex(int v) =>
-      _prefs.setInt(_kPlayerTheme, v);
+  Future<void> setDynamicBackground(bool value) =>
+      _prefs.setBool(_kDynamicBg, value);
 }
