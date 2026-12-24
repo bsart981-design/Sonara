@@ -1,23 +1,99 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:on_audio_query_pluse/on_audio_query.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/player_style.dart';
+import 'album_art.dart';
 
-/// Small drawing of a theme: its colors and its player layout.
+/// Small drawing of a theme: its colors and layout, with the current cover.
 class ThemePreview extends StatelessWidget {
   final SonaraPalette palette;
+  final int? albumId;
 
-  const ThemePreview({super.key, required this.palette});
+  const ThemePreview({super.key, required this.palette, this.albumId});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _PreviewPainter(palette),
-      size: Size.infinite,
+    final id = albumId;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final h = box.maxHeight;
+        final spec = _artSpec(palette.style, w, h);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _PreviewPainter(palette)),
+            ),
+            if (id != null && id > 0)
+              Positioned(
+                left: spec.rect.left,
+                top: spec.rect.top,
+                width: spec.rect.width,
+                height: spec.rect.height,
+                child: _clip(
+                  spec,
+                  FittedBox(
+                    fit: BoxFit.cover,
+                    child: AlbumArt(
+                      id: id,
+                      type: ArtworkType.ALBUM,
+                      size: math.max(spec.rect.width, spec.rect.height),
+                      radius: 0,
+                      decodeSize: 200,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
+
+  Widget _clip(_ArtSpec spec, Widget child) {
+    if (spec.rounded) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(spec.rect.width * 0.12),
+        child: child,
+      );
+    }
+    return ClipOval(child: child);
+  }
+}
+
+class _ArtSpec {
+  final Rect rect;
+  final bool rounded;
+
+  const _ArtSpec(this.rect, {this.rounded = false});
+}
+
+_ArtSpec _artSpec(PlayerStyle style, double w, double h) {
+  Rect circle(double cx, double cy, double d) => Rect.fromCenter(
+        center: Offset(cx * w, cy * h),
+        width: d * w,
+        height: d * w,
+      );
+  return switch (style) {
+    PlayerStyle.vinyl => _ArtSpec(circle(0.44, 0.44, 0.192)),
+    PlayerStyle.turntable => _ArtSpec(circle(0.30, 0.52, 0.333)),
+    PlayerStyle.arc => _ArtSpec(circle(0.5, 0.31, 0.30)),
+    PlayerStyle.wave => _ArtSpec(
+        Rect.fromLTWH(w * 0.16, h * 0.10, w * 0.42, w * 0.42),
+        rounded: true,
+      ),
+    PlayerStyle.oval => _ArtSpec(
+        Rect.fromCenter(
+          center: Offset(w * 0.5, h * 0.36),
+          width: w * 0.40,
+          height: h * 0.50,
+        ),
+      ),
+    PlayerStyle.dial => _ArtSpec(circle(0.5, 0.40, 0.374)),
+  };
 }
 
 class _PreviewPainter extends CustomPainter {
@@ -36,7 +112,11 @@ class _PreviewPainter extends CustomPainter {
   void _disc(Canvas canvas, Offset c, double r) {
     canvas.drawCircle(c, r, _fill(const Color(0xFF0B0B0B)));
     for (final f in [0.55, 0.72, 0.88]) {
-      canvas.drawCircle(c, r * f, _stroke(Colors.white.withValues(alpha: 0.10), 1));
+      canvas.drawCircle(
+        c,
+        r * f,
+        _stroke(Colors.white.withValues(alpha: 0.10), 1),
+      );
     }
     canvas.drawCircle(c, r * 0.32, _fill(p.primary));
   }
@@ -85,7 +165,11 @@ class _PreviewPainter extends CustomPainter {
             bottomRight: Radius.circular(w * 0.26),
           );
           canvas.drawRRect(u, _fill(p.surface));
-          canvas.drawCircle(Offset(w * 0.5, h * 0.31), w * 0.15, _fill(p.primary));
+          canvas.drawCircle(
+            Offset(w * 0.5, h * 0.31),
+            w * 0.15,
+            _fill(p.primary),
+          );
           final arc = Rect.fromCenter(
             center: Offset(w * 0.5, h * 0.56),
             width: w * 0.78,
@@ -157,7 +241,11 @@ class _PreviewPainter extends CustomPainter {
             false,
             _stroke(p.text, 4),
           );
-          canvas.drawCircle(c, r * 0.55, _fill(p.primary.withValues(alpha: 0.85)));
+          canvas.drawCircle(
+            c,
+            r * 0.55,
+            _fill(p.primary.withValues(alpha: 0.85)),
+          );
         }
     }
 
