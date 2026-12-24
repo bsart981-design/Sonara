@@ -11,7 +11,7 @@ import '../../widgets/volume_speed_row.dart';
 import '../../widgets/wave_seek_bar.dart';
 import 'player_style_base.dart';
 
-/// Square cover with a record behind it and a wavy seek line.
+/// Square cover with a spinning record behind it and a wavy seek line.
 class WaveStyle extends PlayerStyleWidget {
   const WaveStyle({
     super.key,
@@ -26,6 +26,7 @@ class WaveStyle extends PlayerStyleWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final art = math.min(width * 0.52, 230.0);
+    final disc = art * 0.9;
     final on = onPrimaryOf(palette);
     final muted = TextStyle(
       fontSize: 12,
@@ -45,9 +46,15 @@ class WaveStyle extends PlayerStyleWidget {
                   right: 0,
                   top: art * 0.05,
                   child: VinylDisc(
-                    size: art * 0.9,
+                    size: disc,
                     spinning: player.playing,
-                    centerColor: palette.primary,
+                    label: AlbumArt(
+                      id: song.albumId,
+                      type: ArtworkType.ALBUM,
+                      size: disc * 0.44,
+                      circle: true,
+                      decodeSize: 400,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -71,7 +78,7 @@ class WaveStyle extends PlayerStyleWidget {
                       type: ArtworkType.ALBUM,
                       size: art,
                       radius: 20,
-                      decodeSize: 500,
+                      decodeSize: 400,
                     ),
                   ),
                 ),
