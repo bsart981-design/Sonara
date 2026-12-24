@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// A grooved black record that spins while [spinning] is true.
+/// A grooved record that spins while [spinning] is true. The sheen and the
+/// small marker rotate with it, so the spin is clearly visible.
 class VinylDisc extends StatefulWidget {
   final double size;
   final bool spinning;
@@ -23,7 +26,7 @@ class _VinylDiscState extends State<VinylDisc>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 7),
+    duration: const Duration(seconds: 5),
   );
 
   @override
@@ -94,7 +97,10 @@ class _DiscPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
+    final rect = Rect.fromCircle(center: c, radius: r);
+
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0B0B0B));
+
     final groove = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.6
@@ -102,6 +108,31 @@ class _DiscPainter extends CustomPainter {
     for (double rr = r * 0.34; rr < r * 0.98; rr += r * 0.03) {
       canvas.drawCircle(c, rr, groove);
     }
+
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = SweepGradient(
+          colors: [
+            Colors.transparent,
+            Colors.white.withValues(alpha: 0.16),
+            Colors.transparent,
+            Colors.transparent,
+            Colors.white.withValues(alpha: 0.10),
+            Colors.transparent,
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.06, 0.14, 0.5, 0.56, 0.64, 1.0],
+        ).createShader(rect),
+    );
+
+    canvas.drawCircle(
+      c + Offset(math.cos(0.5) * r * 0.9, math.sin(0.5) * r * 0.9),
+      r * 0.018,
+      Paint()..color = Colors.white.withValues(alpha: 0.45),
+    );
+
     canvas.drawCircle(
       c,
       r * 0.99,
