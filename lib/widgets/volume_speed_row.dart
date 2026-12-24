@@ -23,43 +23,48 @@ class VolumeSpeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Icon(
-          player.volume == 0 ? Icons.volume_off : Icons.volume_up,
-          color: scheme.onSurface.withValues(alpha: 0.7),
-        ),
-        Expanded(
-          child: Slider(
-            value: player.volume.clamp(0.0, 1.0).toDouble(),
-            onChanged: player.setVolume,
+    // Volume slider: right = louder, regardless of the app language.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        children: [
+          Icon(
+            player.volume == 0 ? Icons.volume_off : Icons.volume_up,
+            color: scheme.onSurface.withValues(alpha: 0.7),
           ),
-        ),
-        if (showSpeed)
-          PopupMenuButton<double>(
-            tooltip: AppStrings.tr('speed', lang),
-            initialValue: player.speed,
-            onSelected: player.setSpeed,
-            itemBuilder: (_) => [
-              for (final v in _speeds)
-                PopupMenuItem(value: v, child: Text(_label(v))),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.speed),
-                  const SizedBox(width: 6),
-                  Text(
-                    _label(player.speed),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
+          Expanded(
+            child: Slider(
+              value: player.volume.clamp(0.0, 1.0).toDouble(),
+              onChanged: player.setVolume,
             ),
           ),
-      ],
+          if (showSpeed)
+            PopupMenuButton<double>(
+              tooltip: AppStrings.tr('speed', lang),
+              initialValue: player.speed,
+              onSelected: player.setSpeed,
+              itemBuilder: (_) => [
+                for (final v in _speeds)
+                  PopupMenuItem(value: v, child: Text(_label(v))),
+              ],
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.speed),
+                    const SizedBox(width: 6),
+                    Text(
+                      _label(player.speed),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
