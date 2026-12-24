@@ -18,6 +18,7 @@ workflows:
           ./lib/core/helpers/format_helpers.dart
           ./lib/core/theme/app_theme.dart
           ./lib/core/theme/player_style.dart
+          ./lib/core/utils/color_utils.dart
           ./lib/core/utils/eq_presets.dart
           ./lib/core/utils/player_utils.dart
           ./lib/core/utils/song_utils.dart
@@ -58,6 +59,8 @@ workflows:
           ./lib/services/favorites_service.dart
           ./lib/services/music_scanner.dart
           ./lib/services/permission_service.dart
+          ./lib/services/artwork_cache.dart
+          ./lib/services/art_color_service.dart
           ./lib/widgets/album_art.dart
           ./lib/widgets/song_tile.dart
           ./lib/widgets/album_carousel.dart
@@ -75,6 +78,7 @@ workflows:
           ./lib/widgets/theme_preview.dart
           ./lib/widgets/track_info.dart
           ./lib/widgets/volume_speed_row.dart
+          ./lib/widgets/dynamic_background.dart
           ./test/widget_test.dart
           ./test/library_test.dart
           ./test/queue_test.dart
@@ -83,6 +87,7 @@ workflows:
           ./test/eq_presets_test.dart
           ./test/feature_strings_test.dart
           ./test/player_style_test.dart
+          ./test/color_utils_test.dart
           EOF
           find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' -not -path './android/*' | sort > /tmp/all.txt
           grep -vxFf /tmp/keep.txt /tmp/all.txt | while read -r f; do echo "removing $f"; rm -f "$f"; done || true
@@ -96,7 +101,14 @@ workflows:
       - name: Format check
         script: dart format --output=none lib test
       - name: Analyze
-        script: flutter analyze --no-fatal-infos
+        script: |
+          CODE=0
+          flutter analyze --no-fatal-infos > /tmp/analyze.txt 2>&1 || CODE=$?
+          cat /tmp/analyze.txt
+          echo "=============== SUMMARY ==============="
+          grep -E "^ *(error|warning) •" /tmp/analyze.txt | sed -E 's/^ *(error|warning) • (.*) • ([^ ]+:[0-9]+:[0-9]+) • (.*)$/\1 \3 \4/' || true
+          echo "analyze exit code: $CODE"
+          exit $CODE
       - name: Tests
         script: flutter test
       - name: Build release APK
