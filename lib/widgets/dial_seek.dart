@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Circular dial with tick marks. The ring shows progress; drag it to seek.
+/// [center] is built once (it does not rebuild on every tick), and
+/// [labelBuilder] draws the live time label.
 class DialSeek extends StatefulWidget {
   final Stream<Duration> positionStream;
   final Duration total;
@@ -10,7 +12,8 @@ class DialSeek extends StatefulWidget {
   final double size;
   final Color tickColor;
   final Color progressColor;
-  final Widget Function(BuildContext context, Duration position) centerBuilder;
+  final Widget center;
+  final Widget Function(Duration position) labelBuilder;
 
   const DialSeek({
     super.key,
@@ -20,7 +23,8 @@ class DialSeek extends StatefulWidget {
     required this.size,
     required this.tickColor,
     required this.progressColor,
-    required this.centerBuilder,
+    required this.center,
+    required this.labelBuilder,
   });
 
   @override
@@ -73,7 +77,6 @@ class _DialSeekState extends State<DialSeek> {
           width: widget.size,
           height: widget.size,
           child: Stack(
-            alignment: Alignment.center,
             children: [
               Positioned.fill(
                 child: GestureDetector(
@@ -94,7 +97,14 @@ class _DialSeekState extends State<DialSeek> {
                   ),
                 ),
               ),
-              widget.centerBuilder(context, shown),
+              Align(
+                alignment: const Alignment(0, -0.12),
+                child: widget.center,
+              ),
+              Align(
+                alignment: const Alignment(0, 0.52),
+                child: IgnorePointer(child: widget.labelBuilder(shown)),
+              ),
             ],
           ),
         );
