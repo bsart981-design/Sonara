@@ -8,10 +8,11 @@ import '../../core/helpers/format_helpers.dart';
 import '../../widgets/album_art.dart';
 import '../../widgets/arc_seek_bar.dart';
 import '../../widgets/track_info.dart';
+import '../../widgets/vinyl_disc.dart';
 import '../../widgets/volume_speed_row.dart';
 import 'player_style_base.dart';
 
-/// Round cover inside a U-shaped card with an arc seek bar below it.
+/// A spinning record inside a U-shaped card with an arc seek bar below it.
 class ArcStyle extends PlayerStyleWidget {
   const ArcStyle({
     super.key,
@@ -56,12 +57,16 @@ class ArcStyle extends PlayerStyleWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                AlbumArt(
-                  id: song.albumId,
-                  type: ArtworkType.ALBUM,
+                VinylDisc(
                   size: art,
-                  circle: true,
-                  decodeSize: 500,
+                  spinning: player.playing,
+                  label: AlbumArt(
+                    id: song.albumId,
+                    type: ArtworkType.ALBUM,
+                    size: art * 0.8,
+                    circle: true,
+                    decodeSize: 400,
+                  ),
                 ),
               ],
             ),
@@ -83,10 +88,13 @@ class ArcStyle extends PlayerStyleWidget {
         ),
         StreamBuilder<Duration>(
           stream: player.positionStream,
-          builder: (context, snap) => Text(
-            '${fmtDuration(snap.data ?? Duration.zero)} / ${fmtDuration(song.duration)}',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.w700, color: muted),
+          builder: (context, snap) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '${fmtDuration(snap.data ?? Duration.zero)} / ${fmtDuration(song.duration)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w700, color: muted),
+            ),
           ),
         ),
         const SizedBox(height: 16),
