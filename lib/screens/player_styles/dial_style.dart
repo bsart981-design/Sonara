@@ -9,10 +9,12 @@ import '../../core/utils/player_utils.dart';
 import '../../widgets/album_art.dart';
 import '../../widgets/dial_seek.dart';
 import '../../widgets/track_info.dart';
+import '../../widgets/vinyl_disc.dart';
 import '../../widgets/volume_speed_row.dart';
 import 'player_style_base.dart';
 
-/// Jog-dial layout: progress ring with speed chips and 10-second skips.
+/// Jog-dial layout: progress ring, speed chips, 10-second skips and a
+/// spinning record in the middle.
 class DialStyle extends PlayerStyleWidget {
   const DialStyle({
     super.key,
@@ -32,7 +34,79 @@ class DialStyle extends PlayerStyleWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final dialSize = math.min(width - 32, 340.0);
+    final disc = dialSize * 0.36;
     final on = onPrimaryOf(palette);
+
+    final center = Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final v in _speeds)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: GestureDetector(
+                    onTap: () => player.setSpeed(v),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (player.speed - v).abs() < 0.01
+                            ? palette.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: palette.text.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        _speedLabel(v),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: (player.speed - v).abs() < 0.01
+                              ? on
+                              : palette.text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(Icons.replay_10, color: palette.text),
+                onPressed: () => seekBy(player, const Duration(seconds: -10)),
+              ),
+              VinylDisc(
+                size: disc,
+                spinning: player.playing,
+                label: AlbumArt(
+                  id: song.albumId,
+                  type: ArtworkType.ALBUM,
+                  size: disc * 0.66,
+                  circle: true,
+                  decodeSize: 300,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.forward_10, color: palette.text),
+                onPressed: () => seekBy(player, const Duration(seconds: 10)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     return ListView(
       padding: EdgeInsets.fromLTRB(16, topPad, 16, 24),
@@ -45,80 +119,12 @@ class DialStyle extends PlayerStyleWidget {
             size: dialSize,
             tickColor: palette.text.withValues(alpha: 0.35),
             progressColor: palette.text,
-            centerBuilder: (context, pos) => Directionality(
-              textDirection: TextDirection.ltr,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final v in _speeds)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: GestureDetector(
-                            onTap: () => player.setSpeed(v),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (player.speed - v).abs() < 0.01
-                                    ? palette.primary
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: palette.text.withValues(alpha: 0.35),
-                                ),
-                              ),
-                              child: Text(
-                                _speedLabel(v),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: (player.speed - v).abs() < 0.01
-                                      ? on
-                                      : palette.text,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.replay_10, color: palette.text),
-                        onPressed: () =>
-                            seekBy(player, const Duration(seconds: -10)),
-                      ),
-                      AlbumArt(
-                        id: song.albumId,
-                        type: ArtworkType.ALBUM,
-                        size: dialSize * 0.32,
-                        circle: true,
-                        decodeSize: 400,
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.forward_10, color: palette.text),
-                        onPressed: () =>
-                            seekBy(player, const Duration(seconds: 10)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    fmtDuration(pos),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: palette.text.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ],
+            center: center,
+            labelBuilder: (pos) => Text(
+              fmtDuration(pos),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: palette.text.withValues(alpha: 0.8),
               ),
             ),
           ),
