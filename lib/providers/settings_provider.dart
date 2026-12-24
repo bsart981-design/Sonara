@@ -8,19 +8,19 @@ class SettingsProvider extends ChangeNotifier {
   final SettingsService _service;
   late int _themeIndex;
   late String _language;
-  late int _playerThemeIndex;
+  late bool _dynamicBg;
 
   SettingsProvider(this._service) {
     _themeIndex = _service.themeIndex;
     _language = _service.language;
-    _playerThemeIndex = _service.playerThemeIndex;
+    _dynamicBg = _service.dynamicBackground;
   }
 
   int get themeIndex => _themeIndex;
   String get language => _language;
-  int get playerThemeIndex => _playerThemeIndex;
   Locale get locale => Locale(_language);
   bool get isRtl => _language == 'ar';
+  bool get dynamicBackground => _dynamicBg;
   SonaraPalette get palette => AppTheme.paletteAt(_themeIndex);
   ThemeData get themeData => ThemeService.themeFor(_themeIndex);
 
@@ -36,9 +36,9 @@ class SettingsProvider extends ChangeNotifier {
     await _service.setLanguage(code);
   }
 
-  Future<void> setPlayerTheme(int index) async {
-    _playerThemeIndex = index;
+  Future<void> setDynamicBackground(bool value) async {
+    _dynamicBg = value;
     notifyListeners();
-    await _service.setPlayerThemeIndex(index);
+    await _service.setDynamicBackground(value);
   }
 }
