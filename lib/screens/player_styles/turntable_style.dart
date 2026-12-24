@@ -6,7 +6,8 @@ import '../../widgets/vinyl_player.dart';
 import '../../widgets/volume_speed_row.dart';
 import 'player_style_base.dart';
 
-/// Close-up turntable: a large cropped record with the tonearm.
+/// Close-up turntable: a large record (slightly cropped on the left)
+/// with the tonearm. The whole record bottom stays visible.
 class TurntableStyle extends PlayerStyleWidget {
   const TurntableStyle({
     super.key,
@@ -20,7 +21,7 @@ class TurntableStyle extends PlayerStyleWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final big = width * 1.25;
+    final big = width * 1.1;
     final on = onPrimaryOf(palette);
     return ListView(
       padding: EdgeInsets.only(top: topPad - 8, bottom: 24),
@@ -28,7 +29,7 @@ class TurntableStyle extends PlayerStyleWidget {
         ClipRect(
           child: SizedBox(
             width: width,
-            height: width * 1.12,
+            height: big * 0.99,
             child: OverflowBox(
               alignment: Alignment.topRight,
               minWidth: big,
