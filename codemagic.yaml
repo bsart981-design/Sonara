@@ -6,94 +6,10 @@ workflows:
     environment:
       flutter: stable
     scripts:
-      - name: Remove old project files
+      - name: Clean project
         script: |
-          cat > /tmp/keep.txt <<'EOF'
-          ./lib/main.dart
-          ./lib/app.dart
-          ./lib/core/constants/app_constants.dart
-          ./lib/core/constants/app_strings.dart
-          ./lib/core/constants/feature_strings.dart
-          ./lib/core/constants/settings_strings.dart
-          ./lib/core/helpers/format_helpers.dart
-          ./lib/core/theme/app_theme.dart
-          ./lib/core/theme/player_style.dart
-          ./lib/core/utils/color_utils.dart
-          ./lib/core/utils/eq_presets.dart
-          ./lib/core/utils/player_utils.dart
-          ./lib/core/utils/song_utils.dart
-          ./lib/models/song.dart
-          ./lib/models/album.dart
-          ./lib/models/artist.dart
-          ./lib/models/playlist.dart
-          ./lib/providers/settings_provider.dart
-          ./lib/providers/library_provider.dart
-          ./lib/providers/player_provider.dart
-          ./lib/providers/equalizer_provider.dart
-          ./lib/providers/sleep_timer_provider.dart
-          ./lib/screens/splash_screen.dart
-          ./lib/screens/themes_screen.dart
-          ./lib/screens/main_screen.dart
-          ./lib/screens/home_screen.dart
-          ./lib/screens/library_screen.dart
-          ./lib/screens/albums_screen.dart
-          ./lib/screens/artists_screen.dart
-          ./lib/screens/search_screen.dart
-          ./lib/screens/song_list_screen.dart
-          ./lib/screens/favorites_screen.dart
-          ./lib/screens/recent_screen.dart
-          ./lib/screens/player_screen.dart
-          ./lib/screens/settings_screen.dart
-          ./lib/screens/equalizer_screen.dart
-          ./lib/screens/sleep_timer_screen.dart
-          ./lib/screens/player_styles/player_style_base.dart
-          ./lib/screens/player_styles/player_style_view.dart
-          ./lib/screens/player_styles/vinyl_style.dart
-          ./lib/screens/player_styles/turntable_style.dart
-          ./lib/screens/player_styles/arc_style.dart
-          ./lib/screens/player_styles/wave_style.dart
-          ./lib/screens/player_styles/oval_style.dart
-          ./lib/screens/player_styles/dial_style.dart
-          ./lib/services/settings_service.dart
-          ./lib/services/theme_service.dart
-          ./lib/services/favorites_service.dart
-          ./lib/services/music_scanner.dart
-          ./lib/services/permission_service.dart
-          ./lib/services/artwork_cache.dart
-          ./lib/services/art_color_service.dart
-          ./lib/widgets/album_art.dart
-          ./lib/widgets/song_tile.dart
-          ./lib/widgets/album_carousel.dart
-          ./lib/widgets/custom_navigation.dart
-          ./lib/widgets/library_gate.dart
-          ./lib/widgets/mini_player.dart
-          ./lib/widgets/vinyl_player.dart
-          ./lib/widgets/vinyl_disc.dart
-          ./lib/widgets/seek_bar.dart
-          ./lib/widgets/arc_seek_bar.dart
-          ./lib/widgets/wave_seek_bar.dart
-          ./lib/widgets/dial_seek.dart
-          ./lib/widgets/music_controls.dart
-          ./lib/widgets/audio_visualizer.dart
-          ./lib/widgets/theme_preview.dart
-          ./lib/widgets/track_info.dart
-          ./lib/widgets/volume_speed_row.dart
-          ./lib/widgets/dynamic_background.dart
-          ./test/widget_test.dart
-          ./test/library_test.dart
-          ./test/queue_test.dart
-          ./test/seek_bar_test.dart
-          ./test/settings_strings_test.dart
-          ./test/eq_presets_test.dart
-          ./test/feature_strings_test.dart
-          ./test/player_style_test.dart
-          ./test/color_utils_test.dart
-          EOF
-          find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' -not -path './android/*' | sort > /tmp/all.txt
-          grep -vxFf /tmp/keep.txt /tmp/all.txt | while read -r f; do echo "removing $f"; rm -f "$f"; done || true
+          python3 tools/prune.py
           rm -rf android
-          echo "--- remaining dart files ---"
-          find . -name '*.dart' -not -path './.dart_tool/*' -not -path './build/*' | sort
       - name: Setup Android scaffold
         script: bash setup_android.sh
       - name: Get packages
@@ -107,6 +23,7 @@ workflows:
           cat /tmp/analyze.txt
           echo "=============== SUMMARY ==============="
           grep -E "^ *(error|warning) •" /tmp/analyze.txt | sed -E 's/^ *(error|warning) • (.*) • ([^ ]+:[0-9]+:[0-9]+) • (.*)$/\1 \3 \4/' || true
+          python3 tools/prune.py --check
           echo "analyze exit code: $CODE"
           exit $CODE
       - name: Tests
