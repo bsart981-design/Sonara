@@ -18,7 +18,7 @@ class AlbumArt extends StatefulWidget {
     required this.id,
     required this.type,
     required this.size,
-    this.circle = false,
+    this.circle = true,
     this.radius = 12,
     this.decodeSize = 200,
   });
