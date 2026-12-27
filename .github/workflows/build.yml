@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Release APKs
 
 on:
   push:
@@ -39,7 +39,6 @@ jobs:
           IMPORT_RE = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
           SKIP_DIRS = {".dart_tool", "build", "android", ".git", "ios"}
 
-
           def dart_files(top):
               found = []
               for base, dirs, files in os.walk(top):
@@ -48,7 +47,6 @@ jobs:
                       if name.endswith(".dart"):
                           found.append(os.path.normpath(os.path.join(base, name)))
               return found
-
 
           def resolve(importer, target):
               if target.startswith("dart:"):
@@ -60,14 +58,12 @@ jobs:
                   return os.path.normpath(os.path.join("lib", target[len(prefix):]))
               return os.path.normpath(os.path.join(os.path.dirname(importer), target))
 
-
           def imports_of(path):
               try:
                   with open(path, encoding="utf-8") as f:
                       return IMPORT_RE.findall(f.read())
               except OSError:
                   return []
-
 
           def main():
               check_only = "--check" in sys.argv
@@ -108,7 +104,6 @@ jobs:
               for path in sorted(missing):
                   print("MISSING %s  (needed by %s)" % (path, ", ".join(sorted(missing[path]))))
 
-
           main()
           PY
 
@@ -126,17 +121,22 @@ jobs:
       - name: Report missing files
         run: python3 /tmp/prune.py --check
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build release APKs
+        run: flutter build apk --release --split-per-abi
 
-      - name: Publish APK
+      - name: Publish APKs
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: debug-latest
-          name: Latest debug build
+          tag_name: release-latest
+          name: Latest release build
           prerelease: true
-          files: build/app/outputs/flutter-apk/app-debug.apk
+          files: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
 
-      - name: Show download link
+      - name: Show download links
         run: |
-          echo "Download: https://github.com/${{ github.repository }}/releases/download/debug-latest/app-debug.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "arm64: https://github.com/${{ github.repository }}/releases/download/release-latest/app-arm64-v8a-release.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "armeabi-v7a: https://github.com/${{ github.repository }}/releases/download/release-latest/app-armeabi-v7a-release.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "x86_64: https://github.com/${{ github.repository }}/releases/download/release-latest/app-x86_64-release.apk" >> "$GITHUB_STEP_SUMMARY"
