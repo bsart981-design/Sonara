@@ -69,7 +69,7 @@ class AlbumsScreen extends StatelessWidget {
         if (!large) {
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             AlbumArt(id: a.id, type: ArtworkType.ALBUM, size: box.maxWidth,
-                radius: 16, decodeSize: 400),
+                circle: false, radius: 16, decodeSize: 400),
             const SizedBox(height: 6),
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -84,7 +84,8 @@ class AlbumsScreen extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               ClipRect(child: Align(alignment: Alignment.center,
                 child: AlbumArt(id: a.id, type: ArtworkType.ALBUM,
-                    size: box.maxWidth, radius: 0, decodeSize: 800))),
+                    size: box.maxWidth, circle: false, radius: 0,
+                    decodeSize: 800))),
               const DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter, end: Alignment.bottomCenter,
