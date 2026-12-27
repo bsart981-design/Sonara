@@ -14,6 +14,7 @@ class AlbumsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
+    final isArabic = lang.toString().contains('ar');
     return SafeArea(
       child: Column(
         children: [
@@ -34,50 +35,42 @@ class AlbumsScreen extends StatelessWidget {
                 final albums = lib.albums;
                 return RefreshIndicator(
                   onRefresh: lib.refresh,
-                  child: GridView.builder(
+                  child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 0.78,
-                    ),
-                    itemCount: albums.length,
-                    itemBuilder: (context, i) {
-                      final a = albums[i];
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => openAlbumSongs(context, a, lang),
-                        child: LayoutBuilder(
-                          builder: (context, box) => Column(
+                    itemCount: (albums.length / 4).ceil(),
+                    itemBuilder: (context, groupIndex) {
+                      final group =
+                          albums.skip(groupIndex * 4).take(4).toList();
+                      return Column(
+                        children: [
+                          Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              AlbumArt(
-                                id: a.id,
-                                type: ArtworkType.ALBUM,
-                                size: box.maxWidth,
-                                radius: 16,
-                                decodeSize: 400,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                AppStrings.nameOrUnknown(a.name, lang),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                AppStrings.nameOrUnknown(a.artist, lang),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                              for (int i = 0; i < 3; i++) ...[
+                                if (i > 0) const SizedBox(width: 12),
+                                Expanded(
+                                  child: i < group.length
+                                      ? _albumCard(context, group[i], lang)
+                                      : const SizedBox(),
+                                ),
+                              ],
                             ],
                           ),
-                        ),
+                          if (groupIndex == 0 && albums.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            _AlbumNamesMarquee(
+                              albums: albums,
+                              lang: lang,
+                              isArabic: isArabic,
+                            ),
+                          ],
+                          if (group.length == 4) ...[
+                            const SizedBox(height: 14),
+                            _albumCard(context, group[3], lang, large: true),
+                          ],
+                          const SizedBox(height: 20),
+                        ],
                       );
                     },
                   ),
@@ -89,4 +82,9 @@ class AlbumsScreen extends StatelessWidget {
       ),
     );
   }
-}
+
+  Widget _albumCard(BuildContext context, dynamic a, dynamic lang,
+      {bool large = false}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => openAlbumSongs(context
