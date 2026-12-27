@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Generates the Android scaffold (Gradle/Kotlin matched to the installed Flutter)
-# and applies SONARA's manifest + minSdk. Safe to run repeatedly.
-# Works on both macOS and Linux.
 set -euo pipefail
 if [ ! -d android ]; then
   TMP="$(mktemp -d)"
@@ -12,46 +9,34 @@ cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xm
 mkdir -p android/app/src/main/res/drawable
 cat > android/app/src/main/res/drawable/ic_stat_music.xml <<'XML'
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFF"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF"
         android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"/>
 </vector>
 XML
-
-# ===== SONARA home-screen widgets (8 designs) =====
 python3 <<'PY'
 import os
-
 RES = "android/app/src/main/res"
 KT = "android/app/src/main/kotlin/com/sonara/sonara"
-for d in [RES + "/drawable", RES + "/layout", RES + "/xml", KT]:
+for d in [RES+"/drawable", RES+"/layout", RES+"/xml", RES+"/values", KT]:
     os.makedirs(d, exist_ok=True)
-
-def write(path, text):
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
-
-# name, provider class, cells w x h, bg color, corner radius, text color, sub color, accent, vertical?
+def write(p, t):
+    with open(p, "w", encoding="utf-8") as f: f.write(t)
 WIDGETS = [
-    ("material", "MaterialWidget", 2, 2, "#E8DEF8", 28, "#1D1B20", "#49454F", "#6750A4", True),
-    ("pixel",    "PixelWidget",    2, 2, "#F2F7F2", 24, "#14231A", "#5A6B5E", "#2E7D32", True),
-    ("island",   "IslandWidget",   4, 1, "#000000", 100, "#FFFFFF", "#AAAAAA", "#FFD54F", False),
-    ("shortcuts","ShortcutsWidget",4, 1, "#1C1B1F", 28, "#FFFFFF", "#BBBBBB", "#FFD54F", False),
-    ("glass",    "GlassWidget",    4, 2, "#CC2A2A30", 28, "#FFFFFF", "#DDDDDD", "#FFD54F", False),
-    ("samsung",  "SamsungWidget",  4, 2, "#F7F7FA", 32, "#111111", "#666666", "#3861FB", False),
-    ("apple",    "AppleWidget",    4, 3, "#1C1C1E", 28, "#FFFFFF", "#AEAEB2", "#FA2D48", False),
-    ("spotify",  "SpotifyWidget",  4, 4, "#121212", 20, "#FFFFFF", "#B3B3B3", "#1DB954", True),
+    ("material","MaterialWidget",2,2,"#E8DEF8",28,"#1D1B20","#49454F","#6750A4",True),
+    ("pixel","PixelWidget",2,2,"#F2F7F2",24,"#14231A","#5A6B5E","#2E7D32",True),
+    ("island","IslandWidget",4,1,"#000000",100,"#FFFFFF","#AAAAAA","#FFD54F",False),
+    ("shortcuts","ShortcutsWidget",4,1,"#1C1B1F",28,"#FFFFFF","#BBBBBB","#FFD54F",False),
+    ("glass","GlassWidget",4,2,"#CC2A2A30",28,"#FFFFFF","#DDDDDD","#FFD54F",False),
+    ("samsung","SamsungWidget",4,2,"#F7F7FA",32,"#111111","#666666","#3861FB",False),
+    ("apple","AppleWidget",4,3,"#1C1C1E",28,"#FFFFFF","#AEAEB2","#FA2D48",False),
+    ("spotify","SpotifyWidget",4,4,"#121212",20,"#FFFFFF","#B3B3B3","#1DB954",True),
 ]
-
-for name, cls, cw, ch, bg, radius, fg, sub, accent, vertical in WIDGETS:
+for name,cls,cw,ch,bg,radius,fg,sub,accent,vertical in WIDGETS:
     write(f"{RES}/drawable/widget_bg_{name}.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="{bg}"/>
-    <corners android:radius="{radius}dp"/>
+    <solid android:color="{bg}"/><corners android:radius="{radius}dp"/>
     <stroke android:width="1dp" android:color="#33FFFFFF"/>
 </shape>
 ''')
@@ -114,7 +99,7 @@ for name, cls, cw, ch, bg, radius, fg, sub, accent, vertical in WIDGETS:
 ''')
     write(f"{RES}/xml/widget_{name}_info.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="{cw * 70 - 30}dp" android:minHeight="{ch * 70 - 30}dp"
+    android:minWidth="{cw*70-30}dp" android:minHeight="{ch*70-30}dp"
     android:targetCellWidth="{cw}" android:targetCellHeight="{ch}"
     android:updatePeriodMillis="0" android:initialLayout="@layout/widget_{name}"
     android:previewLayout="@layout/widget_{name}"
@@ -122,62 +107,165 @@ for name, cls, cw, ch, bg, radius, fg, sub, accent, vertical in WIDGETS:
     android:widgetCategory="home_screen"
     android:description="@string/widget_{name}_desc"/>
 ''')
-
 write(f"{RES}/values/widget_strings.xml", '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-''' + "".join(
-    f'    <string name="widget_{n}_desc">SONARA {n}</string>\n'
-    for n, *_ in WIDGETS) + "</resources>\n")
-
-classes = "\n".join(
-    f"class {cls} : SonaraWidgetBase(R.layout.widget_{name})"
-    for name, cls, *_ in WIDGETS)
-write(f"{KT}/SonaraWidgets.kt", f'''package com.sonara.sonara
-
+''' + "".join(f'    <string name="widget_{n}_desc">SONARA {n}</string>\n'
+    for n,*_ in WIDGETS) + "</resources>\n")
+classes = "\n".join(f"class {cls} : SonaraWidgetBase(R.layout.widget_{name})"
+    for name,cls,*_ in WIDGETS)
+write(f"{KT}/SonaraWidgets.kt", '''package com.sonara.sonara
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.view.KeyEvent
 import android.widget.RemoteViews
+import java.io.File
 
-abstract class SonaraWidgetBase(private val layoutId: Int) : AppWidgetProvider() {{
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {{
+abstract class SonaraWidgetBase(private val layoutId: Int) : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val title = prefs.getString("flutter.widget_title", "SONARA")
+        val artist = prefs.getString("flutter.widget_artist", "شغّل أغنية")
+        val album = prefs.getString("flutter.widget_album", "SONARA")
+        val playing = prefs.getBoolean("flutter.widget_playing", false)
+        val pos = prefs.getLong("flutter.widget_position", 0L)
+        val dur = prefs.getLong("flutter.widget_duration", 0L)
+        val art = prefs.getString("flutter.widget_art", null)?.let { circularBitmap(it) }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val pending = PendingIntent.getActivity(
-            context, 0, launch,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        for (id in ids) {{
+        val openApp = PendingIntent.getActivity(context, 0, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        for (id in ids) {
             val views = RemoteViews(context.packageName, layoutId)
-            views.setOnClickPendingIntent(R.id.widget_root, pending)
+            views.setTextViewText(R.id.widget_title, title)
+            views.setTextViewText(R.id.widget_artist, artist)
+            views.setTextViewText(R.id.widget_album, album)
+            views.setTextViewText(R.id.widget_play, if (playing) "⏸" else "▶")
+            views.setProgressBar(R.id.widget_progress, 100,
+                if (dur > 0) (pos * 100 / dur).toInt() else 0, false)
+            views.setTextViewText(R.id.widget_time, fmt(pos) + " / " + fmt(dur))
+            if (art != null) {
+                views.setViewPadding(R.id.widget_disc, 0, 0, 0, 0)
+                views.setImageViewBitmap(R.id.widget_disc, art)
+            }
+            views.setOnClickPendingIntent(R.id.widget_root, openApp)
+            views.setOnClickPendingIntent(R.id.widget_prev, actionIntent(context, id, "prev"))
+            views.setOnClickPendingIntent(R.id.widget_play, actionIntent(context, id, "play"))
+            views.setOnClickPendingIntent(R.id.widget_next, actionIntent(context, id, "next"))
             manager.updateAppWidget(id, views)
-        }}
-    }}
-}}
+        }
+    }
+    private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
+        val intent = Intent(context, WidgetActionReceiver::class.java)
+            .setAction("com.sonara.WIDGET_" + action.uppercase())
+        return PendingIntent.getBroadcast(context, id * 10 + action.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+    private fun fmt(ms: Long): String {
+        val s = ms / 1000
+        return "%d:%02d".format(s / 60, s % 60)
+    }
+    private fun circularBitmap(path: String): Bitmap? {
+        if (!File(path).exists()) return null
+        val src = BitmapFactory.decodeFile(path) ?: return null
+        val size = minOf(src.width, src.height)
+        val square = Bitmap.createBitmap(src, (src.width-size)/2, (src.height-size)/2, size, size)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val clip = Path().apply {
+            addOval(RectF(0f, 0f, size.toFloat(), size.toFloat()), Path.Direction.CW)
+        }
+        canvas.clipPath(clip)
+        canvas.drawBitmap(square, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
+        return out
+    }
+}
 
-{classes}
+class WidgetActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val key = when (intent.action) {
+            "com.sonara.WIDGET_PREV" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+            "com.sonara.WIDGET_NEXT" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        }
+        for (state in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val media = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
+                component = ComponentName(context.packageName,
+                    "com.ryanheise.audioservice.MediaButtonReceiver")
+                putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(state, key))
+            }
+            context.sendBroadcast(media)
+        }
+    }
+}
+
+''' + classes + "\n")
+write(f"{KT}/MainActivity.kt", '''package com.sonara.sonara
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sonara/widgets")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "update") {
+                    val manager = AppWidgetManager.getInstance(this)
+                    val providers = listOf(
+                        MaterialWidget::class.java, PixelWidget::class.java,
+                        IslandWidget::class.java, ShortcutsWidget::class.java,
+                        GlassWidget::class.java, SamsungWidget::class.java,
+                        AppleWidget::class.java, SpotifyWidget::class.java)
+                    for (provider in providers) {
+                        val ids = manager.getAppWidgetIds(ComponentName(this, provider))
+                        if (ids.isNotEmpty()) {
+                            sendBroadcast(Intent(this, provider).apply {
+                                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                            })
+                        }
+                    }
+                    result.success(null)
+                } else result.notImplemented()
+            }
+    }
+}
 ''')
-
-# Register the 8 receivers in the manifest
-manifest_path = "android/app/src/main/AndroidManifest.xml"
-with open(manifest_path, encoding="utf-8") as f:
-    manifest = f.read()
+mp = "android/app/src/main/AndroidManifest.xml"
+manifest = open(mp, encoding="utf-8").read()
 if "MaterialWidget" not in manifest:
     receivers = "".join(f'''
-        <receiver android:name=".{cls}" android:exported="true"
-            android:label="SONARA {name}">
+        <receiver android:name=".{cls}" android:exported="true" android:label="SONARA {name}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_{name}_info"/>
-        </receiver>''' for name, cls, *_ in WIDGETS)
-    manifest = manifest.replace("</application>", receivers + "\n    </application>")
-    write(manifest_path, manifest)
+        </receiver>''' for name,cls,*_ in WIDGETS)
+    receivers += '''
+        <receiver android:name=".WidgetActionReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.sonara.WIDGET_PREV"/>
+                <action android:name="com.sonara.WIDGET_PLAY"/>
+                <action android:name="com.sonara.WIDGET_NEXT"/>
+            </intent-filter>
+        </receiver>'''
+    write(mp, manifest.replace("</application>", receivers + "\n    </application>"))
 print("Widgets generated: 8")
 PY
-# ===== end widgets =====
-
 for f in android/app/build.gradle.kts android/app/build.gradle; do
   if [ -f "$f" ]; then
     sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$f"
