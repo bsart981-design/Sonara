@@ -1,33 +1,60 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:on_audio_query_forked/on_audio_query.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'user_data_provider.dart';
 
 class PlayerService extends ChangeNotifier {
   PlayerService._();
   static final PlayerService instance = PlayerService._();
-
   final AndroidEqualizer equalizer = AndroidEqualizer();
   final AndroidLoudnessEnhancer loudness = AndroidLoudnessEnhancer();
-
   late final AudioPlayer player = AudioPlayer(
-    audioPipeline: AudioPipeline(
-      androidAudioEffects: [loudness, equalizer],
-    ),
+    audioPipeline: AudioPipeline(androidAudioEffects: [loudness, equalizer]),
   );
-
   // ignore: deprecated_member_use
   ConcatenatingAudioSource? _playlist;
   List<SongModel> queue = [];
-
   Timer? _sleepTimer;
   DateTime? sleepEnd;
-
   int? _lastCountedId;
   StreamSubscription<int?>? _indexSub;
+  static const _widgetChannel = MethodChannel('sonara/widgets');
+  int? _widgetArtId;
+  int _widgetLastSecond = -1;
+
+  Future<void> _syncWidget() async {
+    try {
+      final song = currentSong;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('widget_title', song?.title ?? 'SONARA');
+      await prefs.setString('widget_artist',
+          (song?.artist == null || song!.artist == '<unknown>')
+              ? 'Unknown artist' : song.artist!);
+      await prefs.setString('widget_album', song?.album ?? 'SONARA');
+      await prefs.setBool('widget_playing', player.playing);
+      await prefs.setInt('widget_position', player.position.inMilliseconds);
+      await prefs.setInt('widget_duration', player.duration?.inMilliseconds ?? 0);
+      if (song != null && song.id != _widgetArtId) {
+        _widgetArtId = song.id;
+        final art = await OnAudioQuery().queryArtwork(song.id, ArtworkType.AUDIO, size: 300);
+        final file = File('${Directory.systemTemp.path}/widget_art.jpg');
+        if (art != null && art.isNotEmpty) {
+          await file.writeAsBytes(art, flush: true);
+          await prefs.setString('widget_art', file.path);
+        } else {
+          await prefs.remove('widget_art');
+        }
+      }
+      await _widgetChannel.invokeMethod('update');
+    } catch (e) {
+      debugPrint('Widget sync error: $e');
+    }
+  }
 
   void attach(UserDataProvider user) {
     _indexSub?.cancel();
@@ -39,6 +66,14 @@ class PlayerService extends ChangeNotifier {
         user.registerPlay(id);
       }
       notifyListeners();
+      _syncWidget();
+    });
+    player.playingStream.listen((_) => _syncWidget());
+    player.positionStream.listen((p) {
+      if (p.inSeconds != _widgetLastSecond) {
+        _widgetLastSecond = p.inSeconds;
+        _syncWidget();
+      }
     });
     player.playbackEventStream.listen((_) {},
         onError: (Object e, StackTrace st) {
@@ -53,14 +88,12 @@ class PlayerService extends ChangeNotifier {
   }
 
   AudioSource _toSource(SongModel s) {
-    return AudioSource.uri(
-      Uri.parse(s.uri!),
+    return AudioSource.uri(Uri.parse(s.uri!),
       tag: MediaItem(
         id: s.id.toString(),
         title: s.title,
         artist: (s.artist == null || s.artist == '<unknown>')
-            ? 'Unknown artist'
-            : s.artist,
+            ? 'Unknown artist' : s.artist,
         album: s.album,
         duration: Duration(milliseconds: s.duration ?? 0),
         artUri: s.albumId != null
@@ -76,16 +109,12 @@ class PlayerService extends ChangeNotifier {
       queue = List<SongModel>.of(songs);
       _lastCountedId = null;
       // ignore: deprecated_member_use
-      _playlist = ConcatenatingAudioSource(
-        children: queue.map(_toSource).toList(),
-      );
-      await player.setAudioSource(
-        _playlist!,
-        initialIndex: index,
-        initialPosition: Duration.zero,
-      );
+      _playlist = ConcatenatingAudioSource(children: queue.map(_toSource).toList());
+      await player.setAudioSource(_playlist!,
+          initialIndex: index, initialPosition: Duration.zero);
       notifyListeners();
       player.play();
+      _syncWidget();
     } catch (e) {
       debugPrint('playQueue error: $e');
     }
