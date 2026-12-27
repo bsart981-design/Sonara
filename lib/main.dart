@@ -20,6 +20,7 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.sonara.sonara.channel.audio',
     androidNotificationChannelName: 'SONARA playback',
     androidNotificationOngoing: true,
+    androidNotificationIcon: 'mipmap/ic_launcher',
   );
   final prefs = await SharedPreferences.getInstance();
   final settings = await SettingsService.create();
