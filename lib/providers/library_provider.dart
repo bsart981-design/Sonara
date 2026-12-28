@@ -6,6 +6,7 @@ import '../models/artist.dart';
 import '../models/song.dart';
 import '../services/favorites_service.dart';
 import '../services/music_scanner.dart';
+import '../services/song_edits_service.dart';
 
 enum LibraryStatus { loading, needsPermission, ready, error }
 
@@ -20,41 +21,102 @@ class LibraryProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _scanning = false;
   late final Set<int> _favorites;
 
+  Map<int, SongEdit> _edits = {};
+  SongEditsService? _editsService;
+
   LibraryProvider(this._scanner, this._favoritesService) {
     _favorites = _favoritesService.load();
     WidgetsBinding.instance.addObserver(this);
+    _loadEdits();
+  }
+
+  Future<void> _loadEdits() async {
+    _editsService = await SongEditsService.create();
+    _edits = _editsService!.load();
+    notifyListeners();
   }
 
   LibraryStatus get status => _status;
   String get errorMessage => _error;
   SongSort get sort => _sort;
-  List<Song> get songs => _data.songs;
+
+  Song _applyEdit(Song s) {
+    final e = _edits[s.id];
+    if (e == null) return s;
+    return s.copyWith(title: e.title, artist: e.artist);
+  }
+
+  List<Song> get songs => _data.songs.map(_applyEdit).toList();
   List<Album> get albums => _data.albums;
   List<Artist> get artists => _data.artists;
 
-  List<Song> get sortedSongs => sortSongs(_data.songs, _sort);
+  List<Song> get sortedSongs => sortSongs(songs, _sort);
 
   List<Song> get recentSongs =>
-      sortSongs(_data.songs, SongSort.dateAdded).take(30).toList();
+      sortSongs(songs, SongSort.dateAdded).take(30).toList();
 
   List<Song> get favoriteSongs => sortSongs(
-        _data.songs.where((s) => _favorites.contains(s.id)).toList(),
+        songs.where((s) => _favorites.contains(s.id)).toList(),
         SongSort.title,
       );
 
   List<Song> songsOfAlbum(int albumId) => sortSongs(
-        _data.songs.where((s) => s.albumId == albumId).toList(),
+        songs.where((s) => s.albumId == albumId).toList(),
         SongSort.title,
       );
 
   List<Song> songsOfArtist(String name) => sortSongs(
-        _data.songs.where((s) => s.artist == name).toList(),
+        songs.where((s) => s.artist == name).toList(),
         SongSort.title,
       );
 
-  List<Song> search(String query) => searchSongs(_data.songs, query);
+  List<Song> search(String query) => searchSongs(songs, query);
 
   bool isFavorite(int id) => _favorites.contains(id);
+
+  // ---- song edits ----
+  SongEdit? editFor(int songId) => _edits[songId];
+
+  String? customArtPathForAlbum(int albumId) {
+    for (final e in _edits.values.toList().reversed) {
+      if (e.albumId == albumId &&
+          e.artPath != null &&
+          e.artPath!.isNotEmpty) {
+        return e.artPath;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _persistEdits() async {
+    _editsService ??= await SongEditsService.create();
+    await _editsService!.save(_edits);
+  }
+
+  Future<void> saveEdit({
+    required Song song,
+    String? title,
+    String? artist,
+    String? artPath,
+    bool clearArt = false,
+  }) async {
+    final old = _edits[song.id];
+    _edits[song.id] = SongEdit(
+      title: (title == null || title.trim().isEmpty) ? null : title.trim(),
+      artist:
+          (artist == null || artist.trim().isEmpty) ? null : artist.trim(),
+      albumId: song.albumId,
+      artPath: clearArt ? null : (artPath ?? old?.artPath),
+    );
+    notifyListeners();
+    await _persistEdits();
+  }
+
+  Future<void> clearEdit(int songId) async {
+    _edits.remove(songId);
+    notifyListeners();
+    await _persistEdits();
+  }
 
   Future<void> init() => refresh(ask: true);
 
