@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/settings_provider.dart';
 import '../../widgets/audio_visualizer.dart';
 import '../../widgets/music_controls.dart';
 import '../../widgets/seek_bar.dart';
@@ -10,7 +12,6 @@ import '../../widgets/vinyl_player.dart';
 import '../../widgets/volume_speed_row.dart';
 import 'player_style_base.dart';
 
-/// The original vinyl layout with tonearm and animated bars.
 class VinylStyle extends PlayerStyleWidget {
   const VinylStyle({
     super.key,
@@ -23,6 +24,7 @@ class VinylStyle extends PlayerStyleWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
     final width = MediaQuery.of(context).size.width;
     final stage = math.min(width - 32, 380.0);
     return ListView(
@@ -45,6 +47,7 @@ class VinylStyle extends PlayerStyleWidget {
         ),
         const SizedBox(height: 8),
         AudioVisualizer(
+          type: settings.visualizerType,
           playing: player.playing,
           color: palette.primary,
           height: 44,
