@@ -8,6 +8,7 @@ import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
+import '../screens/player_screen.dart';
 import 'album_art.dart';
 
 class SongTile extends StatelessWidget {
@@ -60,6 +61,7 @@ class SongTile extends StatelessWidget {
         final q = queue ?? [song];
         final i = q.indexWhere((s) => s.id == song.id);
         context.read<PlayerProvider>().playQueue(q, i < 0 ? 0 : i);
+        openPlayer(context);
       },
     );
   }
