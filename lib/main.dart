@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,8 +21,12 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.sonara.sonara.channel.audio',
     androidNotificationChannelName: 'SONARA playback',
     androidNotificationOngoing: true,
+    androidStopForegroundOnPause: false,
     androidNotificationIcon: 'drawable/ic_stat_music',
   );
+  // Without this, Android hides the playback notification (and the
+  // lock-screen controls) and kills playback in the background.
+  await Permission.notification.request();
   final prefs = await SharedPreferences.getInstance();
   final settings = await SettingsService.create();
   final favorites = await FavoritesService.create();
