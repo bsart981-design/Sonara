@@ -246,6 +246,7 @@ class MainActivity : AudioServiceActivity() {
 ''')
 mp = "android/app/src/main/AndroidManifest.xml"
 manifest = open(mp, encoding="utf-8").read()
+receivers = ""
 if "MaterialWidget" not in manifest:
     receivers = "".join(f'''
         <receiver android:name=".{cls}" android:exported="true" android:label="SONARA {name}">
@@ -263,7 +264,27 @@ if "MaterialWidget" not in manifest:
                 <action android:name="com.sonara.WIDGET_NEXT"/>
             </intent-filter>
         </receiver>'''
-    write(mp, manifest.replace("</application>", receivers + "\n    </application>"))
+if "com.ryanheise.audioservice.AudioService" not in manifest:
+    receivers += '''
+        <service android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.session.MediaButtonReceiver"/>
+            </intent-filter>
+        </service>
+        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON"/>
+            </intent-filter>
+        </receiver>'''
+if receivers:
+    manifest = manifest.replace("</application>", receivers + "\n    </application>")
+for perm in ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.POST_NOTIFICATIONS", "android.permission.WAKE_LOCK"]:
+    if perm not in manifest:
+        manifest = manifest.replace("<application", f'<uses-permission android:name="{perm}"/>\n    <application', 1)
+write(mp, manifest)
 print("Widgets generated: 8")
 PY
 for f in android/app/build.gradle.kts android/app/build.gradle; do
