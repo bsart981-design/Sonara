@@ -18,11 +18,11 @@ import 'services/settings_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.sonara.sonara.channel.audio',
+    androidNotificationChannelId: 'com.sonara.sonara.channel.playback',
     androidNotificationChannelName: 'SONARA playback',
     androidNotificationOngoing: true,
     androidStopForegroundOnPause: false,
-    androidNotificationIcon: 'drawable/ic_stat_music',
+    androidNotificationIcon: 'mipmap/ic_launcher',
   );
   // Without this, Android hides the playback notification (and the
   // lock-screen controls) and kills playback in the background.
