@@ -23,7 +23,7 @@ Future<void> main() async {
     androidNotificationChannelName: 'SONARA playback',
     androidNotificationOngoing: true,
     androidStopForegroundOnPause: false,
-    androidNotificationIcon: 'drawable/ic_stat_music',
+    androidNotificationIcon: 'mipmap/ic_launcher',
   );
   await Permission.notification.request();
   final prefs = await SharedPreferences.getInstance();
