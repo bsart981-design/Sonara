@@ -1,17 +1,9 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 enum VisualizerType {
-  bars('Bars'),
-  wave('Wave'),
-  spectrum('Spectrum'),
-  circle('Circle'),
-  dots('Dots'),
-  pulse('Pulse'),
-  mirror('Mirror'),
-  blocks('Blocks');
-
+  bars('Bars'), wave('Wave'), spectrum('Spectrum'), circle('Circle'),
+  dots('Dots'), pulse('Pulse'), mirror('Mirror'), blocks('Blocks');
   final String label;
   const VisualizerType(this.label);
 }
@@ -22,210 +14,127 @@ class AudioVisualizer extends StatefulWidget {
   final bool playing;
   final double progress;
   final double height;
-
-  const AudioVisualizer({
-    super.key,
-    required this.type,
-    required this.color,
-    this.playing = true,
-    this.progress = 1,
-    this.height = 80,
-  });
-
+  const AudioVisualizer({super.key, this.type = VisualizerType.bars,
+    this.color = Colors.white, this.playing = true,
+    this.progress = 1, this.height = 80});
   @override
-  State<AudioVisualizer> createState() => _AudioVisualizerState();
+  State<AudioVisualizer> createState() => _S();
 }
 
-class _AudioVisualizerState extends State<AudioVisualizer>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-
+class _S extends State<AudioVisualizer> with SingleTickerProviderStateMixin {
+  late final AnimationController c;
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat();
+    c = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
   }
-
   @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
+  void dispose() { c.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: widget.height,
-      width: double.infinity,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(
-          painter: _VisualizerPainter(
-            type: widget.type,
-            color: widget.color,
-            time: widget.playing ? _c.value * math.pi * 2 : 0.8,
-            progress: widget.progress.clamp(0.0, 1.0),
-          ),
-        ),
-      ),
-    );
+    return SizedBox(height: widget.height, width: double.infinity,
+      child: AnimatedBuilder(animation: c, builder: (context, _) =>
+        CustomPaint(painter: _P(widget.type, widget.color,
+          widget.playing ? c.value * 6.283 : 0.8, widget.progress.clamp(0.0, 1.0)))));
   }
 }
 
-class _VisualizerPainter extends CustomPainter {
+class _P extends CustomPainter {
   final VisualizerType type;
   final Color color;
   final double time;
   final double progress;
+  const _P(this.type, this.color, this.time, this.progress);
 
-  const _VisualizerPainter({
-    required this.type,
-    required this.color,
-    required this.time,
-    required this.progress,
-  });
-
-  double _level(int i, int count) {
+  double lv(int i, int n) {
     final a = math.sin(time * 2 + i * 0.55).abs();
     final b = math.sin(time * 3.7 + i * 1.3).abs();
-    final edge = 1 - ((i / count) - 0.5).abs() * 0.7;
-    return (0.15 + 0.85 * ((a + b) / 2) * edge).clamp(0.08, 1.0);
+    return (0.15 + 0.7 * (a + b) / 2).clamp(0.08, 1.0);
   }
-
-  Color _c(double x, Size size) =>
-      color.withValues(alpha: x <= size.width * progress ? 1 : 0.25);
+  Color col(double x, Size s) =>
+      color.withValues(alpha: x <= s.width * progress ? 1 : 0.25);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    switch (type) {
-      case VisualizerType.bars:
-        _bars(canvas, size, mirror: false);
-      case VisualizerType.mirror:
-        _bars(canvas, size, mirror: true);
-      case VisualizerType.wave:
-        _wave(canvas, size);
-      case VisualizerType.spectrum:
-        _spectrum(canvas, size);
-      case VisualizerType.circle:
-        _circle(canvas, size);
-      case VisualizerType.dots:
-        _dots(canvas, size);
-      case VisualizerType.pulse:
-        _pulse(canvas, size);
-      case VisualizerType.blocks:
-        _blocks(canvas, size);
+  void paint(Canvas cv, Size s) {
+    if (type == VisualizerType.wave) return wave(cv, s);
+    if (type == VisualizerType.circle) return circle(cv, s);
+    if (type == VisualizerType.pulse) return pulse(cv, s);
+    if (type == VisualizerType.dots || type == VisualizerType.blocks) {
+      return grid(cv, s);
+    }
+    bars(cv, s);
+  }
+
+  void bars(Canvas cv, Size s) {
+    const n = 32;
+    final step = s.width / n;
+    for (var i = 0; i < n; i++) {
+      final h = s.height * lv(i, n) * 0.95;
+      final x = i * step + step * 0.22;
+      final top = type == VisualizerType.mirror ? (s.height - h) / 2 : s.height - h;
+      cv.drawRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, top, step * 0.56, h), const Radius.circular(8)),
+        Paint()..color = col(x, s));
     }
   }
 
-  void _bars(Canvas canvas, Size size, {required bool mirror}) {
-    const count = 32;
-    final step = size.width / count;
-    final w = step * 0.55;
-    for (var i = 0; i < count; i++) {
-      final h = size.height * _level(i, count) * (mirror ? 0.92 : 0.95);
-      final x = i * step + (step - w) / 2;
-      final top = mirror ? (size.height - h) / 2 : size.height - h;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, top, w, h),
-          Radius.circular(w / 2),
-        ),
-        Paint()..color = _c(x, size),
-      );
+  void wave(Canvas cv, Size s) {
+    final p = Path();
+    for (var x = 0.0; x <= s.width; x += 3) {
+      final t = x / s.width;
+      final y = s.height / 2 + math.sin(t * 18.8 + time * 2) * s.height * 0.22
+          + math.sin(t * 40 - time * 3) * s.height * 0.12;
+      if (x == 0) { p.moveTo(x, y); } else { p.lineTo(x, y); }
     }
+    cv.drawPath(p, Paint()..color = color..style = PaintingStyle.stroke
+      ..strokeWidth = 3..strokeCap = StrokeCap.round);
   }
 
-  void _wave(Canvas canvas, Size size) {
-    final path = Path();
-    for (var x = 0.0; x <= size.width; x += 3) {
-      final t = x / size.width;
-      final amp = size.height * 0.38 * (0.4 + 0.6 * math.sin(t * math.pi));
-      final y = size.height / 2 +
-          math.sin(t * math.pi * 6 + time * 2) * amp * 0.6 +
-          math.sin(t * math.pi * 13 - time * 3) * amp * 0.4;
-      if (x == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+  void circle(Canvas cv, Size s) {
+    final c = Offset(s.width / 2, s.height / 2);
+    final base = math.min(s.width, s.height) * 0.26;
+    for (var i = 0; i < 48; i++) {
+      final a = i / 48 * 6.283;
+      final d = Offset(math.cos(a), math.sin(a));
+      cv.drawLine(c + d * base, c + d * (base + base * lv(i, 48)),
+        Paint()..color = color..strokeWidth = 3..strokeCap = StrokeCap.round);
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
+    cv.drawCircle(c, base * 0.55, Paint()..color = color);
   }
 
-  void _spectrum(Canvas canvas, Size size) {
-    const count = 24;
-    final step = size.width / count;
-    for (var i = 0; i < count; i++) {
-      final h = size.height * _level(i, count);
-      final x = i * step;
-      final rect = Rect.fromLTWH(x + 1, size.height - h, step - 2, h);
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [_c(x, size), _c(x, size).withValues(alpha: 0.3)],
-          ).createShader(rect),
-      );
+  void pulse(Canvas cv, Size s) {
+    final c = Offset(s.width / 2, s.height / 2);
+    final r = math.min(s.width, s.height) / 2;
+    for (var i = 1; i <= 3; i++) {
+      final t = (time / 6.283 + i / 3) % 1;
+      cv.drawCircle(c, r * t, Paint()
+        ..color = color.withValues(alpha: (1 - t) * 0.45)
+        ..style = PaintingStyle.stroke..strokeWidth = 3);
     }
+    cv.drawCircle(c, r * 0.3, Paint()..color = color);
   }
 
-  void _circle(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final base = math.min(size.width, size.height) * 0.26;
-    const count = 48;
-    for (var i = 0; i < count; i++) {
-      final angle = i / count * math.pi * 2;
-      final len = base * (0.35 + _level(i, count));
-      final p1 = center + Offset(math.cos(angle), math.sin(angle)) * base;
-      final p2 =
-          center + Offset(math.cos(angle), math.sin(angle)) * (base + len);
-      canvas.drawLine(
-        p1,
-        p2,
-        Paint()
-          ..color = color
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-    canvas.drawCircle(center, base * 0.55, Paint()..color = color);
-  }
-
-  void _dots(Canvas canvas, Size size) {
-    const cols = 24;
+  void grid(Canvas cv, Size s) {
+    const n = 24;
     const rows = 5;
-    final dx = size.width / cols;
-    final dy = size.height / rows;
-    for (var i = 0; i < cols; i++) {
-      final lit = (_level(i, cols) * rows).ceil();
+    final dx = s.width / n;
+    final dy = s.height / rows;
+    for (var i = 0; i < n; i++) {
+      final lit = (lv(i, n) * rows).ceil();
       for (var r = 0; r < rows; r++) {
-        final active = r < lit;
-        canvas.drawCircle(
-          Offset(i * dx + dx / 2, size.height - r * dy - dy / 2),
-          math.min(dx, dy) * 0.28,
-          Paint()
-            ..color = active
-                ? _c(i * dx, size)
-                : color.withValues(alpha: 0.12),
-        );
+        final y = s.height - r * dy - dy / 2;
+        if (type == VisualizerType.dots) {
+          cv.drawCircle(Offset(i * dx + dx / 2, y), math.min(dx, dy) * 0.28,
+            Paint()..color = r < lit ? col(i * dx, s) : color.withValues(alpha: 0.12));
+        } else if (r < lit) {
+          cv.drawRRect(RRect.fromRectAndRadius(
+            Rect.fromLTWH(i * dx + 2, y - dy / 2 + 2, dx - 4, dy - 4),
+            const Radius.circular(3)), Paint()..color = col(i * dx, s));
+        }
       }
     }
   }
 
-  void _pulse(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final maxR = math.min(size.width, size.height) / 2;
-    for (var i = 3; i >= 1; i--) {
-      final t = ((
+  @override
+  bool shouldRepaint(_P old) => true;
+}
