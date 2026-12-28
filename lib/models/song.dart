@@ -23,6 +23,20 @@ class Song {
 
   Duration get duration => Duration(milliseconds: durationMs);
 
+  Song copyWith({String? title, String? artist, String? album}) {
+    return Song(
+      id: id,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      albumId: albumId,
+      artistId: artistId,
+      path: path,
+      durationMs: durationMs,
+      dateAddedSec: dateAddedSec,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
