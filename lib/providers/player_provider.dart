@@ -96,8 +96,6 @@ class PlayerProvider extends ChangeNotifier {
   Stream<Duration> get positionStream => _player.positionStream;
   Duration get position => _player.position;
 
-  /// Updates title/artist in the live queue after a song edit,
-  /// without restarting playback.
   void updateSongMeta(int songId, {String? title, String? artist}) {
     var changed = false;
     _queue = _queue.map((s) {
@@ -140,7 +138,6 @@ class PlayerProvider extends ChangeNotifier {
     _hasError = true;
     _errorStreak++;
     notifyListeners();
-    // Skip unreadable files, but never loop forever.
     if (_errorStreak <= 5 && _player.hasNext) {
       unawaited(_player.seekToNext());
     }
@@ -164,9 +161,7 @@ class PlayerProvider extends ChangeNotifier {
       await _player.setLoopMode(loop);
       await _player.setSpeed(speed);
       await _player.setVolume(volume);
-    } catch (_) {
-      // Keep defaults if a saved value is rejected.
-    }
+    } catch (_) {}
   }
 
   AudioSource _sourceFor(Song s) {
@@ -178,9 +173,6 @@ class PlayerProvider extends ChangeNotifier {
         artist: s.artist == AppStrings.unknownMarker ? null : s.artist,
         album: s.album == AppStrings.unknownMarker ? null : s.album,
         duration: s.duration,
-        artUri: s.albumId > 0
-            ? Uri.parse('content://media/external/audio/albumart/${s.albumId}')
-            : null,
       ),
     );
   }
@@ -282,7 +274,6 @@ class PlayerProvider extends ChangeNotifier {
     await _prefs.setDouble(_kVolume, value);
   }
 
-  /// Smoothly lowers the volume, pauses, then restores the volume.
   Future<void> fadeOutAndPause([
     Duration duration = const Duration(seconds: 3),
   ]) async {
@@ -301,7 +292,6 @@ class PlayerProvider extends ChangeNotifier {
     }
   }
 
-  /// Loads the last session's queue (paused) once the library is ready.
   Future<void> restore(List<Song> library) async {
     if (_queue.isNotEmpty) return;
     final ids = _prefs.getStringList(_kQueue);
