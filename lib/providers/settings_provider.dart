@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/constants/app_languages.dart';
 import '../core/theme/app_theme.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
@@ -19,7 +20,7 @@ class SettingsProvider extends ChangeNotifier {
   int get themeIndex => _themeIndex;
   String get language => _language;
   Locale get locale => Locale(_language);
-  bool get isRtl => _language == 'ar';
+  bool get isRtl => languageOf(_language).rtl;
   bool get dynamicBackground => _dynamicBg;
   SonaraPalette get palette => AppTheme.paletteAt(_themeIndex);
   ThemeData get themeData => ThemeService.themeFor(_themeIndex);
