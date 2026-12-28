@@ -7,6 +7,7 @@ import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/sleep_timer_provider.dart';
 import '../widgets/dynamic_background.dart';
+import '../widgets/edit_song_sheet.dart';
 import 'equalizer_screen.dart';
 import 'player_styles/player_style_view.dart';
 import 'sleep_timer_screen.dart';
@@ -63,6 +64,11 @@ class PlayerScreen extends StatelessWidget {
         ),
         title: Text(AppStrings.tr('now_playing', lang)),
         actions: [
+          IconButton(
+            tooltip: lang == 'ar' ? 'تعديل الأغنية' : 'Edit song',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => showEditSongSheet(context, song),
+          ),
           IconButton(
             tooltip: FeatureStrings.tr('equalizer', lang),
             icon: const Icon(Icons.equalizer),
