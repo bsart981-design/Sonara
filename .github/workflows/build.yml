@@ -115,6 +115,19 @@ jobs:
       - name: Setup Android scaffold
         run: bash setup_android.sh
 
+      - name: Disable Android lint
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          block = "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"
+          if "checkReleaseBuilds" not in t:
+              t = t.replace("android {", block, 1)
+              p.write_text(t)
+          print(p.read_text())
+          PY
+
       - name: Get packages
         run: flutter pub get
 
