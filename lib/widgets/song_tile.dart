@@ -10,6 +10,7 @@ import '../providers/player_provider.dart';
 import '../providers/settings_provider.dart';
 import '../screens/player_screen.dart';
 import 'album_art.dart';
+import 'edit_song_sheet.dart';
 
 class SongTile extends StatelessWidget {
   final Song song;
@@ -63,6 +64,7 @@ class SongTile extends StatelessWidget {
         context.read<PlayerProvider>().playQueue(q, i < 0 ? 0 : i);
         openPlayer(context);
       },
+      onLongPress: () => showEditSongSheet(context, song),
     );
   }
 }
