@@ -17,8 +17,22 @@ Future<void> showEditSongSheet(BuildContext context, Song song) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _EditSongSheet(song: song),
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        0,
+        12,
+        28 + MediaQuery.of(sheetContext).viewInsets.bottom,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Material(
+          color: Theme.of(sheetContext).colorScheme.surface,
+          child: _EditSongSheet(song: song),
+        ),
+      ),
+    ),
   );
 }
 
@@ -125,133 +139,148 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     final hasEdit =
         context.watch<LibraryProvider>().editFor(widget.song.id) != null;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        4,
-        20,
-        20 + MediaQuery.of(context).viewInsets.bottom,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.78,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            ar ? 'تعديل الأغنية' : 'Edit song',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Stack(
-              children: [
-                if (_pickedPath != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.file(
-                      File(_pickedPath!),
-                      width: 110,
-                      height: 110,
-                      fit: BoxFit.cover,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              ar ? 'تعديل الأغنية' : 'Edit song',
+              style:
+                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: Stack(
+                children: [
+                  if (_pickedPath != null)
+                    ClipOval(
+                      child: Image.file(
+                        File(_pickedPath!),
+                        width: 84,
+                        height: 84,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  else if (_clearArt)
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.music_note,
+                          size: 36, color: scheme.primary),
+                    )
+                  else
+                    AlbumArt(
+                      id: widget.song.albumId,
+                      type: ArtworkType.ALBUM,
+                      size: 84,
+                      circle: true,
+                      radius: 42,
+                      decodeSize: 300,
                     ),
-                  )
-                else if (_clearArt)
-                  Container(
-                    width: 110,
-                    height: 110,
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(Icons.music_note,
-                        size: 44, color: scheme.primary),
-                  )
-                else
-                  AlbumArt(
-                    id: widget.song.albumId,
-                    type: ArtworkType.ALBUM,
-                    size: 110,
-                    circle: false,
-                    radius: 16,
-                    decodeSize: 400,
-                  ),
-                PositionedDirectional(
-                  end: 4,
-                  bottom: 4,
-                  child: Material(
-                    color: scheme.primary,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _saving ? null : _pickImage,
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.photo_camera,
-                            size: 18, color: Colors.white),
+                  PositionedDirectional(
+                    end: 0,
+                    bottom: 0,
+                    child: Material(
+                      color: scheme.primary,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _saving ? null : _pickImage,
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(Icons.photo_camera,
+                              size: 16, color: Colors.white),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton.icon(
-              onPressed: _saving ? null : _pickImage,
-              icon: const Icon(Icons.image_outlined),
-              label: Text(ar ? 'تغيير صورة الألبوم' : 'Change album art'),
-            ),
-          ),
-          if (!_clearArt)
-            Center(
-              child: TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => setState(() {
-                          _clearArt = true;
-                          _pickedPath = null;
-                        }),
-                child: Text(ar ? 'إزالة الصورة المعدلة' : 'Remove custom art'),
+                ],
               ),
             ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _title,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: ar ? 'اسم الأغنية' : 'Song title',
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: _saving ? null : _pickImage,
+                  icon: const Icon(Icons.image_outlined, size: 18),
+                  label:
+                      Text(ar ? 'تغيير الصورة' : 'Change art'),
+                ),
+                if (!_clearArt)
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() {
+                              _clearArt = true;
+                              _pickedPath = null;
+                            }),
+                    child: Text(ar ? 'إزالة الصورة' : 'Remove art'),
+                  ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _artist,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            decoration: InputDecoration(
-              labelText: ar ? 'اسم الفنان' : 'Artist',
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _title,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: ar ? 'اسم الأغنية' : 'Song title',
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check),
-            label: Text(ar ? 'حفظ' : 'Save'),
-          ),
-          if (hasEdit)
-            TextButton.icon(
-              onPressed: _saving ? null : _reset,
-              icon: const Icon(Icons.restart_alt),
-              label: Text(ar ? 'استعادة الأصلي' : 'Restore original'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _artist,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                labelText: ar ? 'اسم الفنان' : 'Artist',
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
-        ],
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check),
+              label: Text(ar ? 'حفظ' : 'Save'),
+            ),
+            if (hasEdit)
+              TextButton.icon(
+                onPressed: _saving ? null : _reset,
+                icon: const Icon(Icons.restart_alt),
+                label: Text(ar ? 'استعادة الأصلي' : 'Restore original'),
+              ),
+          ],
+        ),
       ),
     );
   }
