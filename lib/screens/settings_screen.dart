@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_languages.dart';
@@ -113,6 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final counts = '${lib.songs.length} ${t('songs_word')} • '
         '${lib.albums.length} ${t('albums_word')} • '
         '${lib.artists.length} ${t('nav_artists')}';
+    final ar = lang == 'ar';
 
     return [
       _Entry(
@@ -141,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       ),
       _Entry(
         icon: Icons.graphic_eq,
-        title: lang == 'ar' ? 'المؤثرات المرئية' : 'Visualizer',
+        title: ar ? 'المؤثرات المرئية' : 'Visualizer',
         subtitle: s.visualizerType.label,
         section: t('section_appearance'),
         quick: true,
@@ -156,6 +161,35 @@ class _SettingsScreenState extends State<SettingsScreen>
         section: t('section_playback'),
         quick: true,
         onTap: () => _push(const SleepTimerScreen()),
+      ),
+      _Entry(
+        icon: Icons.play_circle_outline,
+        title: ar ? 'تشغيل الموسيقى' : 'Playback',
+        subtitle: ar ? 'تلاشي واستئناف' : 'Crossfade & resume',
+        section: t('section_playback'),
+        quick: true,
+        onTap: () => _push(_PlaybackScreen(lang: lang)),
+      ),
+      _Entry(
+        icon: Icons.backup_outlined,
+        title: ar ? 'النسخ الاحتياطي' : 'Backup',
+        subtitle: ar ? 'تصدير واستيراد' : 'Export & import',
+        section: ar ? 'البيانات' : 'Data',
+        quick: true,
+        onTap: () => _push(_BackupScreen(lang: lang)),
+      ),
+      _Entry(
+        icon: Icons.bar_chart,
+        title: ar ? 'إحصائيات الاستماع' : 'Listening stats',
+        subtitle: counts,
+        section: ar ? 'البيانات' : 'Data',
+        quick: true,
+        onTap: () => _push(_StatsScreen(
+          lang: lang,
+          songs: lib.songs.length,
+          albums: lib.albums.length,
+          artists: lib.artists.length,
+        )),
       ),
       _Entry(
         icon: Icons.image_outlined,
@@ -395,6 +429,261 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaybackScreen extends StatefulWidget {
+  final String lang;
+  const _PlaybackScreen({required this.lang});
+  @override
+  State<_PlaybackScreen> createState() => _PlaybackScreenState();
+}
+
+class _PlaybackScreenState extends State<_PlaybackScreen> {
+  double _crossfade = 0;
+  bool _gapless = true;
+  bool _resume = true;
+  bool _duck = true;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _crossfade = p.getDouble('playback_crossfade') ?? 0;
+      _gapless = p.getBool('playback_gapless') ?? true;
+      _resume = p.getBool('playback_resume') ?? true;
+      _duck = p.getBool('playback_duck') ?? true;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setDouble('playback_crossfade', _crossfade);
+    await p.setBool('playback_gapless', _gapless);
+    await p.setBool('playback_resume', _resume);
+    await p.setBool('playback_duck', _duck);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.lang == 'ar';
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'تشغيل الموسيقى' : 'Playback')),
+      body: !_loaded
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz),
+                  title: Text(ar ? 'التلاشي بين الأغاني' : 'Crossfade'),
+                  subtitle: Text(_crossfade == 0
+                      ? (ar ? 'مقفول' : 'Off')
+                      : '${_crossfade.round()} ${ar ? 'ثواني' : 'seconds'}'),
+                ),
+                Slider(
+                  value: _crossfade,
+                  min: 0,
+                  max: 12,
+                  divisions: 12,
+                  label: '${_crossfade.round()}',
+                  onChanged: (v) => setState(() => _crossfade = v),
+                  onChangeEnd: (_) => _save(),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.link),
+                  title: Text(ar ? 'تشغيل بدون فجوات' : 'Gapless playback'),
+                  value: _gapless,
+                  onChanged: (v) {
+                    setState(() => _gapless = v);
+                    _save();
+                  },
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.history),
+                  title: Text(ar ? 'استئناف آخر أغنية' : 'Resume last song'),
+                  subtitle: Text(ar
+                      ? 'يكمل من مكان ما وقفت'
+                      : 'Continue where you left off'),
+                  value: _resume,
+                  onChanged: (v) {
+                    setState(() => _resume = v);
+                    _save();
+                  },
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.volume_down_outlined),
+                  title: Text(ar ? 'خفض الصوت عند التنبيه' : 'Duck on alerts'),
+                  value: _duck,
+                  onChanged: (v) {
+                    setState(() => _duck = v);
+                    _save();
+                  },
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _BackupScreen extends StatelessWidget {
+  final String lang;
+  const _BackupScreen({required this.lang});
+
+  Future<void> _export(BuildContext context) async {
+    final ar = lang == 'ar';
+    final p = await SharedPreferences.getInstance();
+    final data = <String, Object?>{};
+    for (final k in p.getKeys()) {
+      if (k.startsWith('widget_')) continue;
+      data[k] = p.get(k);
+    }
+    await Clipboard.setData(ClipboardData(text: jsonEncode(data)));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ar
+          ? 'اتنسخت النسخة الاحتياطية، الصقها في مكان آمن'
+          : 'Backup copied, paste it somewhere safe'),
+    ));
+  }
+
+  Future<void> _import(BuildContext context) async {
+    final ar = lang == 'ar';
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    try {
+      final data = jsonDecode(clip?.text ?? '') as Map<String, dynamic>;
+      final p = await SharedPreferences.getInstance();
+      for (final e in data.entries) {
+        final v = e.value;
+        if (v is bool) await p.setBool(e.key, v);
+        if (v is int) await p.setInt(e.key, v);
+        if (v is double) await p.setDouble(e.key, v);
+        if (v is String) await p.setString(e.key, v);
+        if (v is List) {
+          await p.setStringList(e.key, v.map((x) => '$x').toList());
+        }
+      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ar
+            ? 'تم الاستيراد، اقفل التطبيق وافتحو تاني'
+            : 'Imported, restart the app'),
+      ));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ar
+            ? 'الحافظة ما فيها نسخة احتياطية صالحة'
+            : 'Clipboard has no valid backup'),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = lang == 'ar';
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'النسخ الاحتياطي' : 'Backup')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            leading: const Icon(Icons.upload_outlined),
+            title: Text(ar ? 'تصدير النسخة' : 'Export backup'),
+            subtitle: Text(ar
+                ? 'ينسخ إعداداتك ومفضلاتك للحافظة'
+                : 'Copies your settings and favorites'),
+            onTap: () => _export(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: Text(ar ? 'استيراد نسخة' : 'Import backup'),
+            subtitle: Text(ar
+                ? 'انسخ النسخة أول، بعدين اضغط هنا'
+                : 'Copy a backup first, then tap here'),
+            onTap: () => _import(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatsScreen extends StatelessWidget {
+  final String lang;
+  final int songs;
+  final int albums;
+  final int artists;
+  const _StatsScreen({
+    required this.lang,
+    required this.songs,
+    required this.albums,
+    required this.artists,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = lang == 'ar';
+    final scheme = Theme.of(context).colorScheme;
+    Widget stat(IconData icon, String label, int value) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              scheme.primary.withValues(alpha: 0.18),
+              scheme.surface,
+            ],
+          ),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: scheme.primary, size: 28),
+            const SizedBox(height: 12),
+            Text('$value',
+                style:
+                    const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            Text(label,
+                style: TextStyle(
+                    color: scheme.onSurface.withValues(alpha: 0.6))),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(ar ? 'إحصائيات الاستماع' : 'Listening stats')),
+      body: GridView.count(
+        crossAxisCount: 2,
+        padding: const EdgeInsets.all(16),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.1,
+        children: [
+          stat(Icons.music_note, ar ? 'أغنية' : 'Songs', songs),
+          stat(Icons.album_outlined, ar ? 'ألبوم' : 'Albums', albums),
+          stat(Icons.person_outline, ar ? 'فنان' : 'Artists', artists),
+          stat(
+            Icons.library_music_outlined,
+            ar ? 'متوسط الأغاني لكل فنان' : 'Songs per artist',
+            artists == 0 ? 0 : (songs / artists).round(),
           ),
         ],
       ),
