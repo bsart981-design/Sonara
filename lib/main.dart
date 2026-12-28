@@ -14,7 +14,6 @@ import 'providers/sleep_timer_provider.dart';
 import 'services/audio_fx_engine.dart';
 import 'services/favorites_service.dart';
 import 'services/music_scanner.dart';
-import 'services/player_service.dart';
 import 'services/settings_service.dart';
 
 Future<void> main() async {
@@ -26,7 +25,6 @@ Future<void> main() async {
     androidStopForegroundOnPause: false,
     androidNotificationIcon: 'drawable/ic_stat_music',
   );
-  PlayerService.instance;
   await Permission.notification.request();
   final prefs = await SharedPreferences.getInstance();
   final settings = await SettingsService.create();
