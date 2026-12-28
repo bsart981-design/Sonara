@@ -22,10 +22,8 @@ Future<void> main() async {
     androidNotificationChannelName: 'SONARA playback',
     androidNotificationOngoing: true,
     androidStopForegroundOnPause: false,
-    androidNotificationIcon: 'mipmap/ic_launcher',
+    androidNotificationIcon: 'drawable/ic_stat_music',
   );
-  // Without this, Android hides the playback notification (and the
-  // lock-screen controls) and kills playback in the background.
   await Permission.notification.request();
   final prefs = await SharedPreferences.getInstance();
   final settings = await SettingsService.create();
