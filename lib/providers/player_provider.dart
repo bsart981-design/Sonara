@@ -23,6 +23,9 @@ class PlayerProvider extends ChangeNotifier {
   final VoidCallback? onSourceLoaded;
   final List<StreamSubscription<dynamic>> _subs = [];
   Timer? _saveTimer;
+  Timer? _fadeTimer;
+  int? _countedSongId;
+  bool _fadingOut = false;
 
   List<Song> _queue = const [];
   int? _index;
@@ -46,10 +49,12 @@ class PlayerProvider extends ChangeNotifier {
     final savedLoop = _prefs.getInt(_kLoop) ?? 0;
     final savedSpeed = _prefs.getDouble(_kSpeed) ?? 1.0;
     final savedVolume = _prefs.getDouble(_kVolume) ?? 1.0;
+    _volume = savedVolume;
 
     _subs.addAll([
       _player.currentIndexStream.listen(_onIndex),
       _player.playerStateStream.listen(_onState),
+      _player.positionStream.listen(_onPosition),
       _player.shuffleModeEnabledStream.listen((v) {
         _shuffle = v;
         notifyListeners();
@@ -63,7 +68,7 @@ class PlayerProvider extends ChangeNotifier {
         notifyListeners();
       }),
       _player.volumeStream.listen((v) {
-        _volume = v;
+        if (!_fadingOut && _fadeTimer == null) _volume = v;
         notifyListeners();
       }),
       _player.playbackEventStream.listen((_) {}, onError: _onError),
@@ -106,11 +111,73 @@ class PlayerProvider extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  // ---- stats ----
+  void _countPlay() {
+    final song = currentSong;
+    if (song == null || _countedSongId == song.id) return;
+    _countedSongId = song.id;
+    final key = 'stats_play_${song.id}';
+    _prefs.setInt(key, (_prefs.getInt(key) ?? 0) + 1);
+    _prefs.setInt(
+      'stats_plays_total',
+      (_prefs.getInt('stats_plays_total') ?? 0) + 1,
+    );
+  }
+
+  // ---- crossfade ----
+  double get _crossfade => _prefs.getDouble('playback_crossfade') ?? 0;
+
+  void _onPosition(Duration pos) {
+    final cf = _crossfade;
+    if (cf <= 0 || !_playing || _loop == LoopMode.one) return;
+    final dur = _player.duration;
+    if (dur == null || !_player.hasNext) return;
+    final remaining = (dur - pos).inMilliseconds / 1000.0;
+    if (remaining <= cf && remaining > 0) {
+      _fadingOut = true;
+      _player.setVolume((_volume * remaining / cf).clamp(0.0, 1.0));
+    }
+  }
+
+  void _fadeIn() {
+    final cf = _crossfade;
+    _fadingOut = false;
+    _fadeTimer?.cancel();
+    _fadeTimer = null;
+    if (cf <= 0) {
+      _player.setVolume(_volume);
+      return;
+    }
+    const steps = 20;
+    var step = 0;
+    _player.setVolume(0);
+    _fadeTimer = Timer.periodic(
+      Duration(milliseconds: (cf * 1000 / steps).round()),
+      (timer) {
+        step++;
+        _player.setVolume((_volume * step / steps).clamp(0.0, 1.0));
+        if (step >= steps) {
+          timer.cancel();
+          _fadeTimer = null;
+          _player.setVolume(_volume);
+        }
+      },
+    );
+  }
+
   // ---- internal listeners ----
   void _onIndex(int? i) {
+    final changed = i != _index;
     _index = i;
     if (i != null && i >= 0 && i < _queue.length) {
       _prefs.setInt(_kCurrentId, _queue[i].id);
+    }
+    if (changed) {
+      _countedSongId = null;
+      if (_playing) {
+        _countPlay();
+        _fadeIn();
+      }
     }
     notifyListeners();
   }
@@ -124,8 +191,14 @@ class PlayerProvider extends ChangeNotifier {
       _hasError = false;
     }
     if (_playing) {
-      _saveTimer ??=
-          Timer.periodic(const Duration(seconds: 5), (_) => _savePosition());
+      _countPlay();
+      _saveTimer ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        _savePosition();
+        _prefs.setInt(
+          'stats_seconds_total',
+          (_prefs.getInt('stats_seconds_total') ?? 0) + 5,
+        );
+      });
     } else {
       _saveTimer?.cancel();
       _saveTimer = null;
@@ -196,6 +269,7 @@ class PlayerProvider extends ChangeNotifier {
       _index = safe;
       _hasError = false;
       _errorStreak = 0;
+      _countedSongId = null;
       notifyListeners();
       await _prefs.setStringList(
         _kQueue,
@@ -270,6 +344,7 @@ class PlayerProvider extends ChangeNotifier {
   }
 
   Future<void> setVolume(double value) async {
+    _volume = value;
     await _player.setVolume(value);
     await _prefs.setDouble(_kVolume, value);
   }
@@ -278,7 +353,7 @@ class PlayerProvider extends ChangeNotifier {
     Duration duration = const Duration(seconds: 3),
   ]) async {
     if (!_player.playing) return;
-    final original = _player.volume;
+    final original = _volume;
     const steps = 12;
     final stepMs = (duration.inMilliseconds / steps).round();
     try {
@@ -294,6 +369,7 @@ class PlayerProvider extends ChangeNotifier {
 
   Future<void> restore(List<Song> library) async {
     if (_queue.isNotEmpty) return;
+    if (!(_prefs.getBool('playback_resume') ?? true)) return;
     final ids = _prefs.getStringList(_kQueue);
     if (ids == null || ids.isEmpty) return;
     final byId = {for (final s in library) s.id: s};
@@ -318,6 +394,7 @@ class PlayerProvider extends ChangeNotifier {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _fadeTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
