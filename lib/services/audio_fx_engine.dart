@@ -1,11 +1,55 @@
+import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Owns the Android audio effects attached to the player.
-class AudioFxEngine {
-  final AndroidEqualizer equalizer = AndroidEqualizer();
-  final AndroidLoudnessEnhancer loudness = AndroidLoudnessEnhancer();
+import 'app.dart';
+import 'providers/equalizer_provider.dart';
+import 'providers/library_provider.dart';
+import 'providers/player_provider.dart';
+import 'providers/settings_provider.dart';
+import 'providers/sleep_timer_provider.dart';
+import 'services/audio_fx_engine.dart';
+import 'services/favorites_service.dart';
+import 'services/music_scanner.dart';
+import 'services/settings_service.dart';
 
-  late final AudioPipeline pipeline = AudioPipeline(
-    androidAudioEffects: [loudness, equalizer],
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.sonara.sonara.channel.playback',
+    androidNotificationChannelName: 'SONARA playback',
+    androidNotificationOngoing: true,
+    androidStopForegroundOnPause: false,
+    androidNotificationIcon: 'drawable/ic_stat_music',
+  );
+  await Permission.notification.request();
+  final prefs = await SharedPreferences.getInstance();
+  final settings = await SettingsService.create();
+  final favorites = await FavoritesService.create();
+
+  final fx = AudioFxEngine();
+  final eqProvider = EqualizerProvider(prefs, fx);
+  final playerProvider = PlayerProvider(
+    prefs,
+    AudioPipeline(),
+  );
+  final sleepProvider = SleepTimerProvider(playerProvider);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SettingsProvider(settings)),
+        ChangeNotifierProvider(
+          create: (_) => LibraryProvider(MusicScanner(), favorites)..init(),
+        ),
+        ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
+        ChangeNotifierProvider<EqualizerProvider>.value(value: eqProvider),
+        ChangeNotifierProvider<SleepTimerProvider>.value(value: sleepProvider),
+      ],
+      child: const SonaraApp(),
+    ),
   );
 }
