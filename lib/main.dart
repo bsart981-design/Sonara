@@ -13,7 +13,6 @@ import 'providers/sleep_timer_provider.dart';
 import 'services/audio_fx_engine.dart';
 import 'services/favorites_service.dart';
 import 'services/music_scanner.dart';
-import 'services/player_service.dart';
 import 'services/settings_service.dart';
 
 Future<void> main() async {
@@ -25,10 +24,6 @@ Future<void> main() async {
     androidStopForegroundOnPause: false,
     androidNotificationIcon: 'mipmap/ic_launcher',
   );
-  // The real playback player must be created FIRST, otherwise the
-  // background handler binds to another player and the notification
-  // never appears.
-  PlayerService.instance.player;
   // Without this, Android hides the playback notification (and the
   // lock-screen controls) and kills playback in the background.
   await Permission.notification.request();
