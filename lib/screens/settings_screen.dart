@@ -2,17 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
-import '../core/constants/app_strings.dart';
-import '../core/constants/feature_strings.dart';
-import '../core/constants/settings_strings.dart';
+import '../core/constants/app_languages.dart';
 import '../core/helpers/format_helpers.dart';
+import '../l10n/l10n.dart';
 import '../providers/library_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/sleep_timer_provider.dart';
 import '../services/permission_service.dart';
+import '../widgets/vinyl_disc.dart';
 import 'equalizer_screen.dart';
+import 'language_screen.dart';
 import 'sleep_timer_screen.dart';
 import 'themes_screen.dart';
+
+class _Entry {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String section;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool quick;
+
+  const _Entry({
+    required this.icon,
+    required this.title,
+    required this.section,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.quick = false,
+  });
+}
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,6 +44,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
   bool? _notifGranted;
   bool _scanning = false;
 
@@ -36,6 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
     super.dispose();
   }
 
@@ -54,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     if (mounted) setState(() => _notifGranted = granted);
   }
 
-  Future<void> _rescan(LibraryProvider lib, String lang) async {
+  Future<void> _rescan(LibraryProvider lib, String Function(String) t) async {
     setState(() => _scanning = true);
     await lib.refresh(ask: true);
     if (!mounted) return;
@@ -63,9 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            '${SettingsStrings.tr('rescan_done', lang)}: ${lib.songs.length}',
-          ),
+          content: Text('${t('rescan_done')}: ${lib.songs.length}'),
         ),
       );
   }
@@ -74,144 +96,296 @@ class _SettingsScreenState extends State<SettingsScreen>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
+  List<_Entry> _entries(
+    SettingsProvider s,
+    LibraryProvider lib,
+    SleepTimerProvider sleep,
+    String lang,
+    String Function(String) t,
+  ) {
+    const spinner = SizedBox(
+      width: 22,
+      height: 22,
+      child: CircularProgressIndicator(strokeWidth: 2.5),
+    );
+    final musicOk = lib.status != LibraryStatus.needsPermission;
+    final counts = '${lib.songs.length} ${t('songs_word')} • '
+        '${lib.albums.length} ${t('albums_word')} • '
+        '${lib.artists.length} ${t('nav_artists')}';
+
+    return [
+      _Entry(
+        icon: Icons.palette_outlined,
+        title: t('themes'),
+        subtitle: s.palette.name(lang),
+        section: t('section_appearance'),
+        quick: true,
+        onTap: () => _push(const ThemesScreen()),
+      ),
+      _Entry(
+        icon: Icons.translate,
+        title: t('language'),
+        subtitle: languageOf(lang).nativeName,
+        section: t('section_language'),
+        quick: true,
+        onTap: () => _push(const LanguageScreen()),
+      ),
+      _Entry(
+        icon: Icons.equalizer,
+        title: t('equalizer'),
+        subtitle: t('equalizer_sub'),
+        section: t('section_playback'),
+        quick: true,
+        onTap: () => _push(const EqualizerScreen()),
+      ),
+      _Entry(
+        icon: sleep.active ? Icons.bedtime : Icons.bedtime_outlined,
+        title: t('sleep_timer'),
+        subtitle: sleep.active
+            ? '${t('sleep_active')} ${fmtDuration(sleep.remaining)}'
+            : t('sleep_sub'),
+        section: t('section_playback'),
+        quick: true,
+        onTap: () => _push(const SleepTimerScreen()),
+      ),
+      _Entry(
+        icon: Icons.image_outlined,
+        title: t('dynamic_bg'),
+        subtitle: t('dynamic_bg_sub'),
+        section: t('section_appearance'),
+        trailing: Switch(
+          value: s.dynamicBackground,
+          onChanged: s.setDynamicBackground,
+        ),
+        onTap: () => s.setDynamicBackground(!s.dynamicBackground),
+      ),
+      _Entry(
+        icon: Icons.refresh,
+        title: t('rescan'),
+        subtitle: counts,
+        section: t('section_library'),
+        trailing: _scanning ? spinner : null,
+        onTap: _scanning ? null : () => _rescan(lib, t),
+      ),
+      _Entry(
+        icon: Icons.library_music_outlined,
+        title: t('music_access'),
+        section: t('section_permissions'),
+        trailing: _StatusChip(
+          ok: musicOk,
+          okLabel: t('granted'),
+          badLabel: t('not_granted'),
+        ),
+        onTap: musicOk ? null : () => lib.refresh(ask: true),
+      ),
+      _Entry(
+        icon: Icons.notifications_outlined,
+        title: t('notif_access'),
+        section: t('section_permissions'),
+        trailing: _notifGranted == null
+            ? spinner
+            : _StatusChip(
+                ok: _notifGranted!,
+                okLabel: t('granted'),
+                badLabel: t('not_granted'),
+              ),
+        onTap: _notifGranted == false ? _requestNotif : null,
+      ),
+      _Entry(
+        icon: Icons.lock_outline,
+        title: t('section_lockscreen'),
+        subtitle: t('lockscreen_help'),
+        section: t('section_lockscreen'),
+      ),
+      _Entry(
+        icon: Icons.settings_applications_outlined,
+        title: t('open_app_settings'),
+        subtitle: t('open_app_settings_sub'),
+        section: t('section_lockscreen'),
+        onTap: PermissionService.openSettings,
+      ),
+      _Entry(
+        icon: Icons.album_outlined,
+        title: AppConstants.appName,
+        subtitle: t('about_desc'),
+        section: t('section_about'),
+      ),
+      _Entry(
+        icon: Icons.info_outline,
+        title: t('version'),
+        section: t('section_about'),
+        trailing: const Text(AppConstants.version),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<SettingsProvider>();
     final lib = context.watch<LibraryProvider>();
     final sleep = context.watch<SleepTimerProvider>();
     final lang = s.language;
-    String t(String key) => SettingsStrings.tr(key, lang);
-    String f(String key) => FeatureStrings.tr(key, lang);
-    final musicOk = lib.status != LibraryStatus.needsPermission;
+    String t(String key) => L10n.tr(key, lang);
+    final scheme = Theme.of(context).colorScheme;
+    final entries = _entries(s, lib, sleep, lang, t);
+    final q = _query.trim().toLowerCase();
 
     return Scaffold(
       appBar: AppBar(title: Text(t('settings'))),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _Section(t('section_appearance')),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: Text(AppStrings.tr('appearance', lang)),
-            subtitle: Text(s.palette.name(lang)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => _push(const ThemesScreen()),
+          TextField(
+            controller: _search,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: t('settings_search_hint'),
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          const SizedBox(height: 16),
+          if (q.isEmpty)
+            ..._dashboard(scheme, s, lib, lang, t, entries)
+          else
+            ..._results(entries, q, t),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _dashboard(
+    ColorScheme scheme,
+    SettingsProvider s,
+    LibraryProvider lib,
+    String lang,
+    String Function(String) t,
+    List<_Entry> entries,
+  ) {
+    final quick = entries.where((e) => e.quick).toList();
+    final sections = <String, List<_Entry>>{};
+    for (final e in entries.where((e) => !e.quick)) {
+      sections.putIfAbsent(e.section, () => <_Entry>[]).add(e);
+    }
+    return [
+      _header(scheme, s, lib, lang, t),
+      const SizedBox(height: 16),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.45,
+        children: [for (final e in quick) _QuickTile(entry: e)],
+      ),
+      for (final section in sections.entries) ...[
+        const SizedBox(height: 20),
+        _SectionCard(title: section.key, entries: section.value),
+      ],
+    ];
+  }
+
+  List<Widget> _results(
+    List<_Entry> entries,
+    String q,
+    String Function(String) t,
+  ) {
+    final hits = entries
+        .where((e) =>
+            '${e.title} ${e.subtitle ?? ''} ${e.section}'
+                .toLowerCase()
+                .contains(q))
+        .toList();
+    if (hits.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(32),
+          child: Center(child: Text(t('settings_no_match'))),
+        ),
+      ];
+    }
+    return [_SectionCard(title: null, entries: hits)];
+  }
+
+  Widget _header(
+    ColorScheme scheme,
+    SettingsProvider s,
+    LibraryProvider lib,
+    String lang,
+    String Function(String) t,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primary.withValues(alpha: 0.30),
+            scheme.surface,
+          ],
+        ),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          VinylDisc(size: 76, spinning: true, centerColor: scheme.primary),
+          const SizedBox(width: 16),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppStrings.tr('language', lang),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  AppConstants.appName,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 4,
+                    color: scheme.primary,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment(
-                      value: 'ar',
-                      label: Text(AppStrings.tr('arabic', lang)),
+                const SizedBox(height: 2),
+                Text(
+                  '${t('version')} ${AppConstants.version}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _InfoChip(
+                      icon: Icons.palette_outlined,
+                      label: s.palette.name(lang),
                     ),
-                    ButtonSegment(
-                      value: 'en',
-                      label: Text(AppStrings.tr('english', lang)),
+                    _InfoChip(
+                      icon: Icons.translate,
+                      label: languageOf(lang).nativeName,
+                    ),
+                    _InfoChip(
+                      icon: Icons.music_note,
+                      label: '${lib.songs.length} ${t('songs_word')}',
                     ),
                   ],
-                  selected: {lang},
-                  onSelectionChanged: (v) => s.setLanguage(v.first),
                 ),
               ],
             ),
-          ),
-          _Section(f('section_playback')),
-          ListTile(
-            leading: const Icon(Icons.equalizer),
-            title: Text(f('equalizer')),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => _push(const EqualizerScreen()),
-          ),
-          ListTile(
-            leading: Icon(
-              sleep.active ? Icons.bedtime : Icons.bedtime_outlined,
-              color: sleep.active ? Theme.of(context).colorScheme.primary : null,
-            ),
-            title: Text(f('sleep_timer')),
-            subtitle: sleep.active
-                ? Text(
-                    '${f('sleep_active')} ${fmtDuration(sleep.remaining)}',
-                  )
-                : null,
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => _push(const SleepTimerScreen()),
-          ),
-          _Section(t('section_library')),
-          ListTile(
-            leading: const Icon(Icons.refresh),
-            title: Text(t('rescan')),
-            subtitle: Text(
-              '${lib.songs.length} ${AppStrings.tr('songs_word', lang)} • '
-              '${lib.albums.length} ${AppStrings.tr('albums_word', lang)} • '
-              '${lib.artists.length} ${AppStrings.tr('nav_artists', lang)}',
-            ),
-            trailing: _scanning
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : null,
-            onTap: _scanning ? null : () => _rescan(lib, lang),
-          ),
-          _Section(t('section_permissions')),
-          ListTile(
-            leading: const Icon(Icons.library_music_outlined),
-            title: Text(t('music_access')),
-            trailing: _StatusChip(
-              ok: musicOk,
-              okLabel: t('granted'),
-              badLabel: t('not_granted'),
-            ),
-            onTap: musicOk ? null : () => lib.refresh(ask: true),
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications_outlined),
-            title: Text(t('notif_access')),
-            trailing: _notifGranted == null
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : _StatusChip(
-                    ok: _notifGranted!,
-                    okLabel: t('granted'),
-                    badLabel: t('not_granted'),
-                  ),
-            onTap: _notifGranted == false ? _requestNotif : null,
-          ),
-          _Section(t('section_lockscreen')),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text(t('lockscreen_help')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_applications_outlined),
-            title: Text(t('open_app_settings')),
-            subtitle: Text(t('open_app_settings_sub')),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: PermissionService.openSettings,
-          ),
-          _Section(t('section_about')),
-          ListTile(
-            leading: const Icon(Icons.album_outlined),
-            title: const Text(AppConstants.appName),
-            subtitle: Text(t('about_desc')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(t('version')),
-            trailing: const Text(AppConstants.version),
           ),
         ],
       ),
@@ -219,22 +393,208 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 }
 
-class _Section extends StatelessWidget {
-  final String title;
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
 
-  const _Section(this.title);
+  const _InfoChip({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 4),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          color: Theme.of(context).colorScheme.primary,
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: scheme.primary),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  final _Entry entry;
+
+  const _QuickTile({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: entry.onTap,
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                scheme.primary.withValues(alpha: 0.18),
+                scheme.surface,
+              ],
+            ),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primary.withValues(alpha: 0.16),
+                ),
+                child: Icon(entry.icon, color: scheme.primary),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    entry.subtitle ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String? title;
+  final List<_Entry> entries;
+
+  const _SectionCard({required this.title, required this.entries});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+            child: Text(
+              title!,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surface.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: scheme.onSurface.withValues(alpha: 0.08),
+            ),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < entries.length; i++) ...[
+                _EntryTile(entry: entries[i]),
+                if (i < entries.length - 1)
+                  const Divider(height: 1, indent: 70, endIndent: 16),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EntryTile extends StatelessWidget {
+  final _Entry entry;
+
+  const _EntryTile({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+    return InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: entry.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(entry.icon, color: scheme.primary, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (entry.subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        entry.subtitle!,
+                        style: TextStyle(fontSize: 12, color: muted),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (entry.trailing != null)
+              entry.trailing!
+            else if (entry.onTap != null)
+              Icon(Icons.arrow_forward_ios, size: 14, color: muted),
+          ],
         ),
       ),
     );
