@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/helpers/format_helpers.dart';
+import '../../providers/settings_provider.dart';
 import '../../widgets/album_art.dart';
+import '../../widgets/audio_visualizer.dart';
 import '../../widgets/track_info.dart';
 import '../../widgets/vinyl_disc.dart';
 import '../../widgets/volume_speed_row.dart';
@@ -24,6 +27,7 @@ class WaveStyle extends PlayerStyleWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
     final width = MediaQuery.of(context).size.width;
     final art = math.min(width * 0.52, 230.0);
     final disc = art * 0.9;
@@ -101,14 +105,42 @@ class WaveStyle extends PlayerStyleWidget {
           ],
         ),
         const SizedBox(height: 8),
-        WaveSeekBar(
-          positionStream: player.positionStream,
-          total: song.duration,
-          onSeek: player.seek,
-          height: 80,
-          activeColor: palette.primary,
-          trackColor: palette.text.withValues(alpha: 0.22),
-        ),
+        if (settings.visualizerEnabled)
+          StreamBuilder<Duration>(
+            stream: player.positionStream,
+            builder: (context, snap) {
+              final totalMs = song.duration.inMilliseconds;
+              final posMs = (snap.data ?? Duration.zero).inMilliseconds;
+              final progress =
+                  totalMs == 0 ? 0.0 : (posMs / totalMs).clamp(0.0, 1.0);
+              return LayoutBuilder(
+                builder: (context, box) => GestureDetector(
+                  onTapDown: (d) => player.seek(Duration(
+                    milliseconds:
+                        (totalMs * (d.localPosition.dx / box.maxWidth))
+                            .round()
+                            .clamp(0, totalMs),
+                  )),
+                  child: AudioVisualizer(
+                    type: settings.visualizerType,
+                    color: palette.primary,
+                    playing: player.playing,
+                    progress: progress,
+                    height: 80,
+                  ),
+                ),
+              );
+            },
+          )
+        else
+          WaveSeekBar(
+            positionStream: player.positionStream,
+            total: song.duration,
+            onSeek: player.seek,
+            height: 80,
+            activeColor: palette.primary,
+            trackColor: palette.text.withValues(alpha: 0.22),
+          ),
         StreamBuilder<Duration>(
           stream: player.positionStream,
           builder: (context, snap) => Directionality(
