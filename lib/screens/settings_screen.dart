@@ -14,6 +14,7 @@ import 'equalizer_screen.dart';
 import 'language_screen.dart';
 import 'sleep_timer_screen.dart';
 import 'themes_screen.dart';
+import 'visualizer_screen.dart';
 
 class _Entry {
   final IconData icon;
@@ -137,6 +138,14 @@ class _SettingsScreenState extends State<SettingsScreen>
         section: t('section_playback'),
         quick: true,
         onTap: () => _push(const EqualizerScreen()),
+      ),
+      _Entry(
+        icon: Icons.graphic_eq,
+        title: lang == 'ar' ? 'المؤثرات المرئية' : 'Visualizer',
+        subtitle: s.visualizerType.label,
+        section: t('section_appearance'),
+        quick: true,
+        onTap: () => _push(const VisualizerScreen()),
       ),
       _Entry(
         icon: sleep.active ? Icons.bedtime : Icons.bedtime_outlined,
