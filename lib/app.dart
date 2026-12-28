@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_constants.dart';
+import 'core/constants/app_languages.dart';
 import 'providers/settings_provider.dart';
 import 'screens/splash_screen.dart';
 
@@ -17,7 +18,7 @@ class SonaraApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: s.themeData,
       locale: s.locale,
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      supportedLocales: [for (final l in kLanguages) Locale(l.code)],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
