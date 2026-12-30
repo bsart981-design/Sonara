@@ -36,7 +36,7 @@ jobs:
           import sys
 
           PKG = "sonara"
-          IMPORT_RE = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
+          IMPORT_RE = re.compile(r"^\s*(?:import|export|part)\s+['\"]([^'\"]+)['\"]", re.M)
           SKIP_DIRS = {".dart_tool", "build", "android", ".git", "ios"}
 
           def dart_files(top):
@@ -114,6 +114,16 @@ jobs:
 
       - name: Setup Android scaffold
         run: bash setup_android.sh
+
+      - name: Keep notification icons from resource shrinking
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          cat > android/app/src/main/res/raw/keep.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources xmlns:tools="http://schemas.android.com/tools"
+              tools:keep="@drawable/*,@mipmap/*" />
+          XML
+          cat android/app/src/main/res/raw/keep.xml
 
       - name: Disable Android lint
         run: |
