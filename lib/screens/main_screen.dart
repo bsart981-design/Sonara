@@ -11,6 +11,7 @@ import 'albums_screen.dart';
 import 'artists_screen.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
+import 'pro_screen.dart';
 import 'search_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -51,6 +52,17 @@ class _MainScreenState extends State<MainScreen> {
           const ArtistsScreen(),
           const SearchScreen(),
         ],
+      ),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: FloatingActionButton.extended(
+          heroTag: 'sonara_pro',
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('Pro'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProScreen()),
+          ),
+        ),
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
