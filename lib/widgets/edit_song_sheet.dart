@@ -26,7 +26,7 @@ Future<void> showEditSongSheet(BuildContext context, Song song) {
         28 + MediaQuery.of(sheetContext).viewInsets.bottom,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
         child: Material(
           color: Theme.of(sheetContext).colorScheme.surface,
           child: _EditSongSheet(song: song),
@@ -47,29 +47,34 @@ class _EditSongSheet extends StatefulWidget {
 class _EditSongSheetState extends State<_EditSongSheet> {
   late final TextEditingController _title;
   late final TextEditingController _artist;
+  late final TextEditingController _album;
   String? _pickedPath;
   bool _clearArt = false;
   bool _saving = false;
+
+  String _clean(String v) =>
+      (v == AppStrings.unknownMarker || v == '<unknown>') ? '' : v;
 
   @override
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.song.title);
-    final artist = widget.song.artist;
-    _artist = TextEditingController(
-      text: (artist == AppStrings.unknownMarker || artist == '<unknown>')
-          ? ''
-          : artist,
-    );
+    _artist = TextEditingController(text: _clean(widget.song.artist));
+    _album = TextEditingController(text: _clean(widget.song.album));
+    for (final c in [_title, _artist, _album]) {
+      c.addListener(() => setState(() {}));
+    }
   }
 
   @override
   void dispose() {
     _title.dispose();
     _artist.dispose();
+    _album.dispose();
     super.dispose();
   }
 
+  // ---- tools ----
   void _cleanTitle() {
     var t = _title.text.trim();
     t = t.replaceAll(
@@ -77,7 +82,7 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     t = t.replaceAll('_', ' ');
     t = t.replaceAll(RegExp(r'www\.[^\s]+', caseSensitive: false), '');
     t = t.replaceAll(
-        RegExp(r'\b(mp3|official|audio|video|lyrics)\b',
+        RegExp(r'\b(mp3|official|audio|video|lyrics|hd|hq)\b',
             caseSensitive: false),
         '');
     t = t.replaceAll(RegExp(r'^[\d\s\.\-]+'), '');
@@ -87,7 +92,33 @@ class _EditSongSheetState extends State<_EditSongSheet> {
       if (_artist.text.trim().isEmpty) _artist.text = parts.first.trim();
       t = parts.sublist(1).join(' - ').trim();
     }
-    setState(() => _title.text = t);
+    _title.text = t;
+  }
+
+  void _swap() {
+    final t = _title.text;
+    _title.text = _artist.text;
+    _artist.text = t;
+  }
+
+  void _stripBrackets() {
+    for (final c in [_title, _artist, _album]) {
+      c.text = c.text
+          .replaceAll(RegExp(r'[\(\[\{][^\)\]\}]*[\)\]\}]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+    }
+  }
+
+  void _titleCase() {
+    for (final c in [_title, _artist, _album]) {
+      c.text = c.text
+          .split(' ')
+          .map((w) => w.isEmpty
+              ? w
+              : w[0].toUpperCase() + w.substring(1).toLowerCase())
+          .join(' ');
+    }
   }
 
   Future<void> _pickImage() async {
@@ -116,10 +147,12 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     if (title.isEmpty) return;
     setState(() => _saving = true);
     final artist = _artist.text.trim();
+    final album = _album.text.trim();
     await context.read<LibraryProvider>().saveEdit(
           song: widget.song,
           title: title,
           artist: artist.isEmpty ? AppStrings.unknownMarker : artist,
+          album: album.isEmpty ? AppStrings.unknownMarker : album,
           artPath: _pickedPath,
           clearArt: _clearArt,
         );
@@ -150,6 +183,43 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     Navigator.of(context).pop();
   }
 
+  String get _duration {
+    final d = widget.song.duration;
+    final m = d.inMinutes;
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  String get _fileName => widget.song.path.split('/').last;
+
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputAction action = TextInputAction.next,
+    VoidCallback? onSubmitted,
+  }) {
+    return TextField(
+      controller: controller,
+      minLines: 1,
+      maxLines: 2,
+      textInputAction: action,
+      onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.clear, size: 18),
+                onPressed: () => controller.clear(),
+              ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+        filled: true,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = context.select<SettingsProvider, String>((s) => s.language);
@@ -157,10 +227,11 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     final scheme = Theme.of(context).colorScheme;
     final hasEdit =
         context.watch<LibraryProvider>().editFor(widget.song.id) != null;
+    final canSave = _title.text.trim().isNotEmpty && !_saving;
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
@@ -178,67 +249,121 @@ class _EditSongSheetState extends State<_EditSongSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              ar ? 'تعديل الأغنية' : 'Edit song',
-              style:
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
             const SizedBox(height: 12),
-            Center(
-              child: Stack(
+            Row(
+              children: [
+                Icon(Icons.edit_note, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  ar ? 'تعديل الأغنية' : 'Edit song',
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const Spacer(),
+                if (hasEdit)
+                  Chip(
+                    label: Text(ar ? 'معدّلة' : 'Edited',
+                        style: const TextStyle(fontSize: 11)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // Live preview
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
                 children: [
-                  if (_pickedPath != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.file(
-                        File(_pickedPath!),
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  else if (_clearArt)
-                    Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(Icons.music_note,
-                          size: 44, color: scheme.primary),
-                    )
-                  else
-                    AlbumArt(
-                      id: widget.song.albumId,
-                      type: ArtworkType.ALBUM,
-                      size: 120,
-                      circle: false,
-                      radius: 18,
-                      decodeSize: 400,
-                    ),
-                  PositionedDirectional(
-                    end: 0,
-                    bottom: 0,
-                    child: Material(
-                      color: scheme.primary,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _saving ? null : _pickImage,
-                        child: const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Icon(Icons.photo_camera,
-                              size: 16, color: Colors.white),
+                  Stack(
+                    children: [
+                      if (_pickedPath != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.file(File(_pickedPath!),
+                              width: 72, height: 72, fit: BoxFit.cover),
+                        )
+                      else if (_clearArt)
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(Icons.music_note,
+                              size: 32, color: scheme.primary),
+                        )
+                      else
+                        AlbumArt(
+                          id: widget.song.albumId,
+                          type: ArtworkType.ALBUM,
+                          size: 72,
+                          circle: false,
+                          radius: 14,
+                          decodeSize: 300,
+                        ),
+                      PositionedDirectional(
+                        end: 0,
+                        bottom: 0,
+                        child: Material(
+                          color: scheme.primary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _saving ? null : _pickImage,
+                            child: const Padding(
+                              padding: EdgeInsets.all(5),
+                              child: Icon(Icons.photo_camera,
+                                  size: 14, color: Colors.white),
+                            ),
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _title.text.trim().isEmpty
+                              ? (ar ? 'بدون اسم' : 'Untitled')
+                              : _title.text.trim(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _artist.text.trim().isEmpty
+                              ? (ar ? 'فنان غير معروف' : 'Unknown artist')
+                              : _artist.text.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                        if (_album.text.trim().isNotEmpty)
+                          Text(
+                            _album.text.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant),
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -248,58 +373,110 @@ class _EditSongSheetState extends State<_EditSongSheet> {
                   label: Text(ar ? 'تغيير الصورة' : 'Change art'),
                 ),
                 if (!_clearArt)
-                  TextButton(
+                  TextButton.icon(
                     onPressed: _saving
                         ? null
                         : () => setState(() {
                               _clearArt = true;
                               _pickedPath = null;
                             }),
-                    child: Text(ar ? 'إزالة الصورة' : 'Remove art'),
+                    icon: const Icon(Icons.hide_image_outlined, size: 18),
+                    label: Text(ar ? 'إزالة' : 'Remove'),
                   ),
               ],
             ),
-            const SizedBox(height: 4),
-            TextField(
-              controller: _title,
-              minLines: 1,
-              maxLines: 2,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: ar ? 'اسم الأغنية' : 'Song title',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: _saving ? null : _cleanTitle,
-                icon: const Icon(Icons.auto_fix_high, size: 18),
-                label: Text(ar ? 'تنظيف الاسم' : 'Clean title'),
-              ),
-            ),
-            TextField(
-              controller: _artist,
-              minLines: 1,
-              maxLines: 2,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
-              decoration: InputDecoration(
-                labelText: ar ? 'اسم الفنان' : 'Artist',
-                border: const OutlineInputBorder(),
-              ),
+            // Tools
+            Wrap(
+              spacing: 8,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.auto_fix_high, size: 16),
+                  label: Text(ar ? 'تنظيف الاسم' : 'Clean'),
+                  onPressed: _saving ? null : _cleanTitle,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.swap_horiz, size: 16),
+                  label: Text(ar ? 'تبديل' : 'Swap'),
+                  onPressed: _saving ? null : _swap,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.format_clear, size: 16),
+                  label: Text(ar ? 'حذف الأقواس' : 'No brackets'),
+                  onPressed: _saving ? null : _stripBrackets,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.text_fields, size: 16),
+                  label: Text(ar ? 'أحرف كبيرة' : 'Title case'),
+                  onPressed: _saving ? null : _titleCase,
+                ),
+              ],
             ),
             const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.check),
-              label: Text(ar ? 'حفظ' : 'Save'),
+            _field(
+              controller: _title,
+              label: ar ? 'اسم الأغنية' : 'Song title',
+              icon: Icons.music_note,
+            ),
+            const SizedBox(height: 10),
+            _field(
+              controller: _artist,
+              label: ar ? 'اسم الفنان' : 'Artist',
+              icon: Icons.person_outline,
+            ),
+            const SizedBox(height: 10),
+            _field(
+              controller: _album,
+              label: ar ? 'اسم الألبوم' : 'Album',
+              icon: Icons.album_outlined,
+              action: TextInputAction.done,
+              onSubmitted: _save,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.timer_outlined, size: 16),
+                  label: Text(_duration),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Chip(
+                  avatar: const Icon(Icons.audio_file_outlined, size: 16),
+                  label: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 200),
+                    child: Text(_fileName,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed:
+                        _saving ? null : () => Navigator.of(context).pop(),
+                    child: Text(ar ? 'إلغاء' : 'Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: canSave ? _save : null,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(ar ? 'حفظ التعديل' : 'Save changes'),
+                  ),
+                ),
+              ],
             ),
             if (hasEdit)
               TextButton.icon(
