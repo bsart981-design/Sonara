@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:on_audio_query_pluse/on_audio_query.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/utils/song_utils.dart';
 import '../models/song.dart';
+import '../services/artwork_cache.dart';
 
 class PlayerProvider extends ChangeNotifier {
   static const String _kQueue = 'player_queue';
@@ -17,6 +21,7 @@ class PlayerProvider extends ChangeNotifier {
   static const String _kLoop = 'player_loop';
   static const String _kSpeed = 'player_speed';
   static const String _kVolume = 'player_volume';
+  static const _widgetChannel = MethodChannel('sonara/widgets');
 
   final SharedPreferences _prefs;
   late final AudioPlayer _player;
@@ -26,6 +31,8 @@ class PlayerProvider extends ChangeNotifier {
   Timer? _fadeTimer;
   int? _countedSongId;
   bool _fadingOut = false;
+  int? _widgetArtId;
+  int _widgetLastSecond = -1;
 
   List<Song> _queue = const [];
   int? _index;
@@ -82,6 +89,46 @@ class PlayerProvider extends ChangeNotifier {
     ));
   }
 
+  // ---- widget ----
+  Future<void> _syncWidget() async {
+    try {
+      final song = currentSong;
+      await _prefs.setString('widget_title', song?.title ?? 'SONARA');
+      await _prefs.setString(
+        'widget_artist',
+        (song == null || song.artist == AppStrings.unknownMarker)
+            ? 'Unknown artist'
+            : song.artist,
+      );
+      await _prefs.setString(
+        'widget_album',
+        (song == null || song.album == AppStrings.unknownMarker)
+            ? 'SONARA'
+            : song.album,
+      );
+      await _prefs.setBool('widget_playing', _player.playing);
+      await _prefs.setInt(
+          'widget_position', _player.position.inMilliseconds);
+      await _prefs.setInt(
+          'widget_duration', _player.duration?.inMilliseconds ?? 0);
+      if (song != null && song.id != _widgetArtId) {
+        _widgetArtId = song.id;
+        final art = await ArtworkCache.instance
+            .get(song.albumId, ArtworkType.ALBUM, 300);
+        final file = File('${Directory.systemTemp.path}/widget_art.jpg');
+        if (art != null && art.isNotEmpty) {
+          await file.writeAsBytes(art, flush: true);
+          await _prefs.setString('widget_art', file.path);
+        } else {
+          await _prefs.remove('widget_art');
+        }
+      }
+      await _widgetChannel.invokeMethod('update');
+    } catch (e) {
+      debugPrint('Widget sync error: $e');
+    }
+  }
+
   // ---- state ----
   List<Song> get queue => _queue;
   Song? get currentSong {
@@ -108,7 +155,10 @@ class PlayerProvider extends ChangeNotifier {
       changed = true;
       return s.copyWith(title: title, artist: artist);
     }).toList();
-    if (changed) notifyListeners();
+    if (changed) {
+      notifyListeners();
+      unawaited(_syncWidget());
+    }
   }
 
   // ---- stats ----
@@ -128,6 +178,10 @@ class PlayerProvider extends ChangeNotifier {
   double get _crossfade => _prefs.getDouble('playback_crossfade') ?? 0;
 
   void _onPosition(Duration pos) {
+    if (pos.inSeconds != _widgetLastSecond) {
+      _widgetLastSecond = pos.inSeconds;
+      unawaited(_syncWidget());
+    }
     final cf = _crossfade;
     if (cf <= 0 || !_playing || _loop == LoopMode.one) return;
     final dur = _player.duration;
@@ -180,6 +234,7 @@ class PlayerProvider extends ChangeNotifier {
       }
     }
     notifyListeners();
+    unawaited(_syncWidget());
   }
 
   void _onState(PlayerState s) {
@@ -205,6 +260,7 @@ class PlayerProvider extends ChangeNotifier {
       _savePosition();
     }
     notifyListeners();
+    unawaited(_syncWidget());
   }
 
   void _onError(Object error, StackTrace stack) {
@@ -246,6 +302,8 @@ class PlayerProvider extends ChangeNotifier {
         artist: s.artist == AppStrings.unknownMarker ? null : s.artist,
         album: s.album == AppStrings.unknownMarker ? null : s.album,
         duration: s.duration,
+        artUri: Uri.parse(
+            'content://media/external/audio/albumart/${s.albumId}'),
       ),
     );
   }
@@ -283,6 +341,7 @@ class PlayerProvider extends ChangeNotifier {
       );
       onSourceLoaded?.call();
       if (autoPlay) unawaited(_player.play());
+      unawaited(_syncWidget());
     } catch (_) {
       _hasError = true;
       notifyListeners();
