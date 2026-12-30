@@ -7,12 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SongEdit {
   final String? title;
   final String? artist;
+  final String? album;
   final int albumId;
   final String? artPath;
 
   const SongEdit({
     this.title,
     this.artist,
+    this.album,
     required this.albumId,
     this.artPath,
   });
@@ -20,6 +22,7 @@ class SongEdit {
   Map<String, dynamic> toJson() => {
         'title': title,
         'artist': artist,
+        'album': album,
         'albumId': albumId,
         'artPath': artPath,
       };
@@ -27,6 +30,7 @@ class SongEdit {
   factory SongEdit.fromJson(Map<String, dynamic> j) => SongEdit(
         title: j['title'] as String?,
         artist: j['artist'] as String?,
+        album: j['album'] as String?,
         albumId: (j['albumId'] as num?)?.toInt() ?? 0,
         artPath: j['artPath'] as String?,
       );
