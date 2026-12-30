@@ -27,6 +27,9 @@ Future<void> main() async {
   );
   await Permission.notification.request();
   final prefs = await SharedPreferences.getInstance();
+  if (!prefs.containsKey('lock_enabled')) {
+    await prefs.setBool('lock_enabled', true);
+  }
   final settings = await SettingsService.create();
   final favorites = await FavoritesService.create();
 
