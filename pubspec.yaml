@@ -13,7 +13,10 @@ dependencies:
   just_audio: ^0.10.5
   audio_service: ^0.18.18
   audio_session: ^0.2.3
-  on_audio_query: ^2.9.0
+  on_audio_query:
+    git:
+      url: https://github.com/rozpo/on_audio_query
+      path: packages/on_audio_query
   permission_handler: ^12.0.0
   share_plus: ^10.1.4
   path_provider: ^2.1.5
