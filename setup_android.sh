@@ -77,15 +77,18 @@ for name,cls,cw,ch,bg,radius,fg,sub,accent,vertical in WIDGETS:
     android:id="@+id/widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="{'vertical' if vertical else 'horizontal'}"
-    android:gravity="center_vertical" android:padding="14dp"
+    android:gravity="center" android:padding="14dp"
     android:background="@drawable/widget_bg_{name}">
     <ImageView android:id="@+id/widget_disc"
         android:layout_width="{disc}dp" android:layout_height="{disc}dp"
         android:src="@drawable/ic_stat_music" android:padding="14dp"
         android:background="@drawable/widget_disc_{name}"/>
-    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-        android:layout_weight="1" android:orientation="vertical"
-        android:layout_marginStart="12dp" android:layout_marginTop="8dp">
+    <LinearLayout android:layout_width="{'match_parent' if vertical else '0dp'}"
+        android:layout_height="wrap_content"
+        android:layout_weight="{'0' if vertical else '1'}" android:orientation="vertical"
+        android:gravity="{'center_horizontal' if vertical else 'start'}"
+        android:layout_marginStart="{'0dp' if vertical else '12dp'}"
+        android:layout_marginTop="8dp">
         <TextView android:id="@+id/widget_title" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="SONARA"
             android:textColor="{fg}" android:textSize="16sp" android:textStyle="bold"
@@ -486,7 +489,7 @@ if "com.ryanheise.audioservice.AudioService" not in manifest:
         </receiver>'''
 if receivers:
     manifest = manifest.replace("</application>", receivers + "\n    </application>")
-for perm in ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.POST_NOTIFICATIONS", "android.permission.WAKE_LOCK"]:
+for perm in ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.POST_NOTIFICATIONS", "android.permission.WAKE_LOCK", "android.permission.SYSTEM_ALERT_WINDOW"]:
     if perm not in manifest:
         manifest = manifest.replace("<application", f'<uses-permission android:name="{perm}"/>\n    <application', 1)
 write(mp, manifest)
