@@ -46,7 +46,7 @@ for name,cls,cw,ch,bg,radius,fg,sub,accent,vertical in WIDGETS:
     <stroke android:width="3dp" android:color="#55000000"/>
 </shape>
 ''')
-    disc = 64 if vertical else (44 if ch == 1 else 76)
+    disc = (150 if ch >= 4 else 80) if vertical else (44 if ch == 1 else 76)
     album = "" if ch == 1 else f'''
             <TextView android:id="@+id/widget_album" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:text="SONARA"
@@ -55,13 +55,16 @@ for name,cls,cw,ch,bg,radius,fg,sub,accent,vertical in WIDGETS:
     progress = "" if ch == 1 else f'''
             <ProgressBar android:id="@+id/widget_progress" style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent" android:layout_height="4dp"
-                android:layout_marginTop="6dp" android:max="100" android:progress="0"/>
+                android:layout_marginTop="6dp" android:max="100" android:progress="0"
+                android:layoutDirection="ltr"/>
             <TextView android:id="@+id/widget_time" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:text="0:00 / 0:00"
-                android:textColor="{sub}" android:textSize="10sp"/>'''
+                android:textColor="{sub}" android:textSize="10sp"
+                android:textDirection="ltr"/>'''
     controls = f'''
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical">
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:layoutDirection="ltr">
             <TextView android:id="@+id/widget_prev" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:text="⏮" android:textSize="20sp"
                 android:textColor="{fg}" android:padding="6dp"/>
@@ -77,6 +80,7 @@ for name,cls,cw,ch,bg,radius,fg,sub,accent,vertical in WIDGETS:
     android:id="@+id/widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="{'vertical' if vertical else 'horizontal'}"
+    android:layoutDirection="ltr"
     android:gravity="center" android:padding="14dp"
     android:background="@drawable/widget_bg_{name}">
     <ImageView android:id="@+id/widget_disc"
@@ -152,7 +156,7 @@ abstract class SonaraWidgetBase(private val layoutId: Int) : AppWidgetProvider()
             views.setTextViewText(R.id.widget_title, title)
             views.setTextViewText(R.id.widget_artist, artist)
             views.setTextViewText(R.id.widget_album, album)
-            views.setTextViewText(R.id.widget_play, if (playing) "⏸" else "▶")
+            views.setTextViewText(R.id.widget_play, if (playing) "❚❚" else "▶")
             views.setProgressBar(R.id.widget_progress, 100,
                 if (dur > 0) (pos * 100 / dur).toInt() else 0, false)
             views.setTextViewText(R.id.widget_time, fmt(pos) + " / " + fmt(dur))
@@ -212,6 +216,136 @@ class WidgetActionReceiver : BroadcastReceiver() {
 }
 
 ''' + classes + "\n")
+write(f"{KT}/ProNative.kt", '''package com.sonara.sonara
+import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+object ProNative {
+    fun setTorch(context: Context, on: Boolean) {
+        try {
+            val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            for (id in manager.cameraIdList) {
+                val chars = manager.getCameraCharacteristics(id)
+                if (chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) {
+                    manager.setTorchMode(id, on)
+                    return
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun trimClip(context: Context, path: String, startMs: Long, lengthMs: Long): String? {
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        try {
+            extractor.setDataSource(path)
+            var track = -1
+            var format: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val f = extractor.getTrackFormat(i)
+                if (f.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                    track = i; format = f; break
+                }
+            }
+            if (track < 0 || format == null) return null
+            extractor.selectTrack(track)
+            extractor.seekTo(startMs * 1000, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: return null
+            var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(format, null, null, 0)
+            codec.start()
+            val outFile = File(context.cacheDir, "sonara_clip.wav")
+            val raf = RandomAccessFile(outFile, "rw")
+            raf.setLength(0)
+            raf.write(ByteArray(44))
+            var pcmBytes = 0L
+            val endUs = (startMs + lengthMs) * 1000
+            var inputDone = false
+            var outputDone = false
+            val info = MediaCodec.BufferInfo()
+            while (!outputDone) {
+                if (!inputDone) {
+                    val inIndex = codec.dequeueInputBuffer(10000)
+                    if (inIndex >= 0) {
+                        val buffer = codec.getInputBuffer(inIndex)
+                        val size = if (buffer == null) -1 else extractor.readSampleData(buffer, 0)
+                        if (size < 0 || extractor.sampleTime > endUs) {
+                            codec.queueInputBuffer(inIndex, 0, 0, 0,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            codec.queueInputBuffer(inIndex, 0, size,
+                                extractor.sampleTime, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+                val outIndex = codec.dequeueOutputBuffer(info, 10000)
+                if (outIndex >= 0) {
+                    val buffer = codec.getOutputBuffer(outIndex)
+                    if (buffer != null && info.size > 0 &&
+                        info.presentationTimeUs <= endUs) {
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        val chunk = ByteArray(info.size)
+                        buffer.get(chunk)
+                        raf.write(chunk)
+                        pcmBytes += info.size
+                    }
+                    codec.releaseOutputBuffer(outIndex, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                        outputDone = true
+                    }
+                } else if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val outFormat = codec.outputFormat
+                    sampleRate = outFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                    channels = outFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                }
+            }
+            writeWavHeader(raf, sampleRate, channels, pcmBytes)
+            raf.close()
+            return if (pcmBytes > 0) outFile.absolutePath else null
+        } catch (_: Exception) {
+            return null
+        } finally {
+            try { codec?.stop() } catch (_: Exception) {}
+            try { codec?.release() } catch (_: Exception) {}
+            extractor.release()
+        }
+    }
+
+    private fun writeWavHeader(raf: RandomAccessFile, sampleRate: Int,
+                               channels: Int, pcmBytes: Long) {
+        val byteRate = sampleRate * channels * 2
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        header.put("RIFF".toByteArray())
+        header.putInt((36 + pcmBytes).toInt())
+        header.put("WAVE".toByteArray())
+        header.put("fmt ".toByteArray())
+        header.putInt(16)
+        header.putShort(1)
+        header.putShort(channels.toShort())
+        header.putInt(sampleRate)
+        header.putInt(byteRate)
+        header.putShort((channels * 2).toShort())
+        header.putShort(16)
+        header.put("data".toByteArray())
+        header.putInt(pcmBytes.toInt())
+        raf.seek(0)
+        raf.write(header.array())
+    }
+}
+''')
 write(f"{KT}/LockActivity.kt", '''package com.sonara.sonara
 import android.app.Activity
 import android.content.ComponentName
@@ -226,6 +360,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -273,6 +408,7 @@ class LockActivity : Activity() {
             textSize = 54f; setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_LTR
         }
         root.addView(clockView)
         artView = ImageView(this).apply {
@@ -301,6 +437,7 @@ class LockActivity : Activity() {
         progress = ProgressBar(this, null,
             android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
             progressTintList = android.content.res.ColorStateList.valueOf(
                 Color.parseColor("#FF7A1A"))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
@@ -311,10 +448,12 @@ class LockActivity : Activity() {
         timeView = TextView(this).apply {
             textSize = 13f; setTextColor(Color.parseColor("#CCCCCC"))
             gravity = Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_LTR
         }
         root.addView(timeView)
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         fun button(label: String, size: Float, key: Int): TextView =
             TextView(this).apply {
@@ -323,7 +462,7 @@ class LockActivity : Activity() {
                 setOnClickListener { sendMediaKey(key) }
             }
         controls.addView(button("⏮", 34f, KeyEvent.KEYCODE_MEDIA_PREVIOUS))
-        playView = button("⏸", 52f, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        playView = button("❚❚", 46f, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         controls.addView(playView)
         controls.addView(button("⏭", 34f, KeyEvent.KEYCODE_MEDIA_NEXT))
         root.addView(controls, LinearLayout.LayoutParams(
@@ -355,12 +494,12 @@ class LockActivity : Activity() {
         titleView.text = prefs.getString("flutter.widget_title", "SONARA")
         artistView.text = prefs.getString("flutter.widget_artist", "")
         val playing = prefs.getBoolean("flutter.widget_playing", false)
-        playView.text = if (playing) "⏸" else "▶"
+        playView.text = if (playing) "❚❚" else "▶"
         val pos = prefs.getLong("flutter.widget_position", 0L)
         val dur = prefs.getLong("flutter.widget_duration", 0L)
         progress.progress = if (dur > 0) (pos * 100 / dur).toInt() else 0
         timeView.text = fmt(pos) + "  /  " + fmt(dur)
-        clockView.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date())
+        clockView.text = SimpleDateFormat("h:mm", Locale.ENGLISH).format(Date())
         val art = prefs.getString("flutter.widget_art", null)
         if (art != null && art != lastArt && File(art).exists()) {
             lastArt = art
@@ -391,6 +530,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -439,6 +580,31 @@ class MainActivity : AudioServiceActivity() {
                     }
                     result.success(null)
                 } else result.notImplemented()
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sonara/pro")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "torch" -> {
+                        ProNative.setTorch(this,
+                            call.argument<Boolean>("on") ?: false)
+                        result.success(null)
+                    }
+                    "trimClip" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        val startMs = (call.argument<Number>("startMs")
+                            ?: 0).toLong()
+                        val lengthMs = (call.argument<Number>("lengthMs")
+                            ?: 30000).toLong()
+                        Thread {
+                            val clipped = ProNative.trimClip(
+                                this, path, startMs, lengthMs)
+                            Handler(Looper.getMainLooper()).post {
+                                result.success(clipped)
+                            }
+                        }.start()
+                    }
+                    else -> result.notImplemented()
+                }
             }
     }
 }
@@ -489,11 +655,11 @@ if "com.ryanheise.audioservice.AudioService" not in manifest:
         </receiver>'''
 if receivers:
     manifest = manifest.replace("</application>", receivers + "\n    </application>")
-for perm in ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.POST_NOTIFICATIONS", "android.permission.WAKE_LOCK", "android.permission.SYSTEM_ALERT_WINDOW"]:
+for perm in ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.POST_NOTIFICATIONS", "android.permission.WAKE_LOCK", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.FLASHLIGHT"]:
     if perm not in manifest:
         manifest = manifest.replace("<application", f'<uses-permission android:name="{perm}"/>\n    <application', 1)
 write(mp, manifest)
-print("Widgets + lock screen generated")
+print("Widgets + lock screen + pro native generated")
 PY
 for f in android/app/build.gradle.kts android/app/build.gradle; do
   if [ -f "$f" ]; then
