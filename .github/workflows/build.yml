@@ -61,7 +61,7 @@ jobs:
           def imports_of(path):
               try:
                   with open(path, encoding="utf-8") as f:
-                  return IMPORT_RE.findall(f.read())
+                      return IMPORT_RE.findall(f.read())
               except OSError:
                   return []
 
