@@ -65,25 +65,51 @@ for f in glob.glob('android/app/build.gradle*'):
 print('gradle ok')
 PY
 
+# فرض Java/Kotlin 17 على كل الحزم + namespace للحزم القديمة
+if [ -f android/build.gradle.kts ]; then
+cat >> android/build.gradle.kts << 'KTS'
+
+subprojects {
+    afterEvaluate {
+        extensions.findByName("android")?.let { ext ->
+            val android = ext as com.android.build.gradle.BaseExtension
+            android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+            android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+            if (android.namespace == null) {
+                android.namespace = "com.sonara.${project.name.replace("-", "_")}"
+            }
+        }
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            kotlinOptions.jvmTarget = "17"
+        }
+    }
+}
+KTS
+else
+cat >> android/build.gradle << 'GR'
+
+subprojects { project ->
+    project.afterEvaluate {
+        if (project.hasProperty('android')) {
+            project.android {
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+                if (namespace == null) {
+                    namespace = "com.sonara." + project.name.replace('-', '_')
+                }
+            }
+        }
+        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions.jvmTarget = '17'
+        }
+    }
+}
+GR
+fi
+
 flutter pub get
-
-# إصلاح حزمة on_audio_query: namespace + Java 17
-python3 - << 'PY'
-import pathlib, glob, os, re
-home = os.path.expanduser('~')
-for f in glob.glob(home + '/.pub-cache/hosted/pub.dev/on_audio_query_android-*/android/build.gradle'):
-    p = pathlib.Path(f); s = p.read_text()
-    if 'namespace' not in s:
-        s = s.replace('android {', 'android {\n    namespace "com.lucasjosino.on_audio_query"', 1)
-    s = s.replace('JavaVersion.VERSION_1_8', 'JavaVersion.VERSION_17')
-    s = s.replace('JavaVersion.VERSION_11', 'JavaVersion.VERSION_17')
-    s = re.sub(r"jvmTarget\s*=\s*['\"](1\.8|11)['\"]", "jvmTarget = '17'", s)
-    if 'kotlinOptions' not in s:
-        s = s.replace('android {', "android {\n    kotlinOptions { jvmTarget = '17' }", 1)
-    p.write_text(s)
-    print('patched', f)
-PY
-
 dart run flutter_launcher_icons
 
 echo "setup done"
