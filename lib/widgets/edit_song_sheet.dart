@@ -70,6 +70,26 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     super.dispose();
   }
 
+  void _cleanTitle() {
+    var t = _title.text.trim();
+    t = t.replaceAll(
+        RegExp(r'\.(mp3|m4a|wav|flac|ogg|aac)$', caseSensitive: false), '');
+    t = t.replaceAll('_', ' ');
+    t = t.replaceAll(RegExp(r'www\.[^\s]+', caseSensitive: false), '');
+    t = t.replaceAll(
+        RegExp(r'\b(mp3|official|audio|video|lyrics)\b',
+            caseSensitive: false),
+        '');
+    t = t.replaceAll(RegExp(r'^[\d\s\.\-]+'), '');
+    t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final parts = t.split(' - ');
+    if (parts.length >= 2) {
+      if (_artist.text.trim().isEmpty) _artist.text = parts.first.trim();
+      t = parts.sublist(1).join(' - ').trim();
+    }
+    setState(() => _title.text = t);
+  }
+
   Future<void> _pickImage() async {
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -82,8 +102,7 @@ class _EditSongSheetState extends State<_EditSongSheet> {
     final dir = Directory('${docs.path}/custom_art');
     if (!await dir.exists()) await dir.create(recursive: true);
     final stamp = DateTime.now().millisecondsSinceEpoch;
-    final dest =
-        '${dir.path}/album_${widget.song.albumId}_$stamp.jpg';
+    final dest = '${dir.path}/album_${widget.song.albumId}_$stamp.jpg';
     await File(picked.path).copy(dest);
     if (!mounted) return;
     setState(() {
@@ -141,7 +160,7 @@ class _EditSongSheetState extends State<_EditSongSheet> {
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.78,
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
@@ -170,33 +189,34 @@ class _EditSongSheetState extends State<_EditSongSheet> {
               child: Stack(
                 children: [
                   if (_pickedPath != null)
-                    ClipOval(
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
                       child: Image.file(
                         File(_pickedPath!),
-                        width: 84,
-                        height: 84,
+                        width: 120,
+                        height: 120,
                         fit: BoxFit.cover,
                       ),
                     )
                   else if (_clearArt)
                     Container(
-                      width: 84,
-                      height: 84,
+                      width: 120,
+                      height: 120,
                       decoration: BoxDecoration(
                         color: scheme.primary.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Icon(Icons.music_note,
-                          size: 36, color: scheme.primary),
+                          size: 44, color: scheme.primary),
                     )
                   else
                     AlbumArt(
                       id: widget.song.albumId,
                       type: ArtworkType.ALBUM,
-                      size: 84,
-                      circle: true,
-                      radius: 42,
-                      decodeSize: 300,
+                      size: 120,
+                      circle: false,
+                      radius: 18,
+                      decodeSize: 400,
                     ),
                   PositionedDirectional(
                     end: 0,
@@ -225,8 +245,7 @@ class _EditSongSheetState extends State<_EditSongSheet> {
                 TextButton.icon(
                   onPressed: _saving ? null : _pickImage,
                   icon: const Icon(Icons.image_outlined, size: 18),
-                  label:
-                      Text(ar ? 'تغيير الصورة' : 'Change art'),
+                  label: Text(ar ? 'تغيير الصورة' : 'Change art'),
                 ),
                 if (!_clearArt)
                   TextButton(
@@ -243,22 +262,31 @@ class _EditSongSheetState extends State<_EditSongSheet> {
             const SizedBox(height: 4),
             TextField(
               controller: _title,
+              minLines: 1,
+              maxLines: 2,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: ar ? 'اسم الأغنية' : 'Song title',
                 border: const OutlineInputBorder(),
-                isDense: true,
               ),
             ),
-            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _saving ? null : _cleanTitle,
+                icon: const Icon(Icons.auto_fix_high, size: 18),
+                label: Text(ar ? 'تنظيف الاسم' : 'Clean title'),
+              ),
+            ),
             TextField(
               controller: _artist,
+              minLines: 1,
+              maxLines: 2,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
               decoration: InputDecoration(
                 labelText: ar ? 'اسم الفنان' : 'Artist',
                 border: const OutlineInputBorder(),
-                isDense: true,
               ),
             ),
             const SizedBox(height: 14),
