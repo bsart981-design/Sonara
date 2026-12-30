@@ -56,7 +56,7 @@ class MainActivity : AudioServiceActivity()
 KT
 
 python3 - << 'PY'
-import re, pathlib, glob
+import pathlib, glob
 for f in glob.glob('android/app/build.gradle*'):
     p = pathlib.Path(f); s = p.read_text()
     s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
@@ -67,16 +67,21 @@ PY
 
 flutter pub get
 
-# إصلاح namespace لحزمة on_audio_query القديمة
+# إصلاح حزمة on_audio_query: namespace + Java 17
 python3 - << 'PY'
-import pathlib, glob, os
+import pathlib, glob, os, re
 home = os.path.expanduser('~')
 for f in glob.glob(home + '/.pub-cache/hosted/pub.dev/on_audio_query_android-*/android/build.gradle'):
     p = pathlib.Path(f); s = p.read_text()
     if 'namespace' not in s:
         s = s.replace('android {', 'android {\n    namespace "com.lucasjosino.on_audio_query"', 1)
-        p.write_text(s)
-        print('patched', f)
+    s = s.replace('JavaVersion.VERSION_1_8', 'JavaVersion.VERSION_17')
+    s = s.replace('JavaVersion.VERSION_11', 'JavaVersion.VERSION_17')
+    s = re.sub(r"jvmTarget\s*=\s*['\"](1\.8|11)['\"]", "jvmTarget = '17'", s)
+    if 'kotlinOptions' not in s:
+        s = s.replace('android {', "android {\n    kotlinOptions { jvmTarget = '17' }", 1)
+    p.write_text(s)
+    print('patched', f)
 PY
 
 dart run flutter_launcher_icons
