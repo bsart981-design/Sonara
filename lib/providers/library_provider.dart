@@ -43,7 +43,7 @@ class LibraryProvider extends ChangeNotifier with WidgetsBindingObserver {
   Song _applyEdit(Song s) {
     final e = _edits[s.id];
     if (e == null) return s;
-    return s.copyWith(title: e.title, artist: e.artist);
+    return s.copyWith(title: e.title, artist: e.artist, album: e.album);
   }
 
   List<Song> get songs => _data.songs.map(_applyEdit).toList();
@@ -97,6 +97,7 @@ class LibraryProvider extends ChangeNotifier with WidgetsBindingObserver {
     required Song song,
     String? title,
     String? artist,
+    String? album,
     String? artPath,
     bool clearArt = false,
   }) async {
@@ -105,6 +106,7 @@ class LibraryProvider extends ChangeNotifier with WidgetsBindingObserver {
       title: (title == null || title.trim().isEmpty) ? null : title.trim(),
       artist:
           (artist == null || artist.trim().isEmpty) ? null : artist.trim(),
+      album: (album == null || album.trim().isEmpty) ? null : album.trim(),
       albumId: song.albumId,
       artPath: clearArt ? null : (artPath ?? old?.artPath),
     );
